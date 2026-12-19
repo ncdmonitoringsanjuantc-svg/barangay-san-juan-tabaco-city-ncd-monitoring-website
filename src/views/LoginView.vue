@@ -28,6 +28,15 @@ function authCallbackError(value: unknown): string {
     : ''
 }
 
+function getErrorMessage(value: unknown): string {
+  if (value instanceof Error) return value.message
+  if (typeof value === 'object' && value !== null && 'message' in value) {
+    const message = value.message
+    if (typeof message === 'string') return message
+  }
+  return 'Unable to sign in.'
+}
+
 async function login() {
   error.value = ''
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.value)) {
@@ -42,7 +51,7 @@ async function login() {
     await auth.login(email.value, password.value)
     router.push('/')
   } catch (err) {
-    error.value = err instanceof Error ? err.message : 'Unable to sign in.'
+    error.value = getErrorMessage(err)
   }
 }
 </script>
