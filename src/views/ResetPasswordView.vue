@@ -15,7 +15,10 @@ async function updatePassword() {
   if (!supabase) { error.value = 'Configure Supabase to update passwords.'; return }
   const { error: updateError } = await supabase.auth.updateUser({ password: password.value })
   if (updateError) error.value = updateError.message
-  else message.value = 'Your password has been updated.'
+  else {
+    await supabase.auth.signOut()
+    message.value = 'Your password has been updated. Sign in to continue. If your account is still pending, an administrator must activate it first.'
+  }
 }
 </script>
 <template>

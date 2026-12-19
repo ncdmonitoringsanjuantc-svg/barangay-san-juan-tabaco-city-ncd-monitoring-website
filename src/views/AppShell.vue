@@ -10,6 +10,7 @@ import { useAuthStore } from '../stores/auth'
 const route = useRoute()
 const router = useRouter()
 const auth = useAuthStore()
+const canManageUsers = computed(() => !auth.demoMode && auth.accountStatus === 'active' && auth.profile.role === 'administrator')
 const collapsed = ref(false)
 const mobileOpen = ref(false)
 const nav = [
@@ -40,10 +41,12 @@ async function logout() { await auth.logout(); router.push('/login') }
         <button v-for="item in nav" :key="item.path" class="nav-item" :class="{ active: route.path === item.path }" :title="collapsed ? item.label : ''" @click="navigate(item.path)">
           <component :is="item.icon" :size="19" /><span>{{ item.label }}</span>
         </button>
-        <p class="nav-label">MANAGEMENT</p>
-        <button v-for="item in adminNav" :key="item.path" class="nav-item" :class="{ active: route.path === item.path }" :title="collapsed ? item.label : ''" @click="navigate(item.path)">
-          <component :is="item.icon" :size="19" /><span>{{ item.label }}</span>
-        </button>
+        <template v-if="canManageUsers">
+          <p class="nav-label">MANAGEMENT</p>
+          <button v-for="item in adminNav" :key="item.path" class="nav-item" :class="{ active: route.path === item.path }" :title="collapsed ? item.label : ''" @click="navigate(item.path)">
+            <component :is="item.icon" :size="19" /><span>{{ item.label }}</span>
+          </button>
+        </template>
       </nav>
       <div class="sidebar-footer">
         <button class="nav-item" @click="navigate('/settings')"><Settings :size="19" /><span>Settings</span></button>

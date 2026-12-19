@@ -72,7 +72,7 @@ Open the local address printed in the terminal. The preview-mode notice should d
 
 ## 4. Apply the database migrations
 
-The repository migrations create the application tables, access policies, and private map-point view. Run these commands from the repository root in the VS Code terminal.
+The repository migrations create the application tables, access policies, private map-point view, and administrator user-management schema. Run these commands from the repository root in the VS Code terminal.
 
 1. Check that the CLI is available:
 
@@ -104,9 +104,9 @@ The repository migrations create the application tables, access policies, and pr
    npx supabase db push --remote
    ```
 
-   `--remote` tells the CLI to use the linked hosted Supabase project instead of a local database. Review the target project and pending migration names, then confirm only if they target the new project you just created. The expected files are `001_initial_schema.sql`, `002_private_household_map_points.sql`, and `003_ncd_patient_registry.sql`. Do **not** run `supabase db reset` against a hosted project; a reset can delete data.
+   `--remote` tells the CLI to use the linked hosted Supabase project instead of a local database. Review the target project and pending migration names, then confirm only if they target the new project you just created.    The expected files are `001_initial_schema.sql` through `004_admin_user_management.sql`. Do **not** run `supabase db reset` against a hosted project; a reset can delete data.
 
-5. In the Supabase Dashboard, open **Table Editor** and confirm that tables such as `profiles`, `households`, `ncd_records`, `ncd_patient_registry`, `geographic_areas`, and `household_map_points` exist.
+5. In the Supabase Dashboard, open **Table Editor** and confirm that tables such as `profiles`, `user_roles`, `user_zone_assignments`, `activity_logs`, `households`, `ncd_records`, `ncd_patient_registry`, `geographic_areas`, and `household_map_points` exist.
 
 The new `ncd_patient_registry` table matches the workbook's person-level fields. No patient rows from the workbook are included in this migration:
 
@@ -141,6 +141,8 @@ The project is deployed under a GitHub Pages repository path, not at the domain 
    ```text
    http://localhost:5173/barangay-san-juan-tabaco-city-ncd-monitoring-website/**
    https://ncdmonitoringsanjuantc-svg.github.io/barangay-san-juan-tabaco-city-ncd-monitoring-website/**
+   http://localhost:5173/barangay-san-juan-tabaco-city-ncd-monitoring-website/reset-password
+   https://ncdmonitoringsanjuantc-svg.github.io/barangay-san-juan-tabaco-city-ncd-monitoring-website/reset-password
    ```
 
 5. Click **Save changes**.
@@ -169,57 +171,54 @@ Inviting users from the Dashboard still works. This prevents an uninvited person
 
 Email delivery on a new project may be rate-limited. If invitations do not arrive, check the project's Auth logs and configure an approved SMTP provider in the Authentication settings before inviting real users.
 
-### Promote that account
+### Bootstrap the first administrator
 
-1. In the Supabase Dashboard, open **SQL Editor**.
-2. Click **New query**.
-3. Paste the following SQL, replacing `admin@example.com` with the exact invited email address:
-
-   ```sql
-   update public.profiles
-   set role = 'administrator',
-       is_active = true
-   where lower(email) = lower('admin@example.com')
-   returning id, full_name, email, role, is_active;
-   ```
-
-4. Click **Run**.
-5. Confirm that one row is returned with `role` set to `administrator` and `is_active` set to `true`.
-
-The account must exist in **Authentication > Users** first. If the query returns no rows, verify the email and confirm the account was created; do not create an administrator by enabling public sign-up. The database creates new profiles with the `viewer` role by default, so promote only the intended first administrator.
-
-Now open the local site and sign in using the invited account. Administrators do not need an area assignment to access the protected map points.
-
-### Invite additional staff
-
-Invite each person through **Authentication > Users > Add user > Send invitation**. Then use **SQL Editor > New query** to set an approved role and assign the San Juan area. Replace the email and role before running:
+The first administrator must be bootstrapped once in SQL because the administrator-only management screen cannot promote its own first account. First accept the invitation and finish password setup. Then, in Supabase **SQL Editor > New query**, replace the email below with the exact invited email and run:
 
 ```sql
-update public.profiles
-set role = 'health_officer',
-    is_active = true
-where lower(email) = lower('staff@example.com')
-returning id, email, role, is_active;
+insert into public.user_roles (user_id, role, assigned_by)
+select id, 'administrator', id
+from public.profiles
+where lower(email) = lower('ncd.monitoring.sanjuantc@gmail.com')
+on conflict (user_id) do update
+set role = excluded.role, assigned_by = excluded.assigned_by, assigned_at = now();
 
-insert into public.user_area_assignments (user_id, area_id)
-select p.id, a.id
-from public.profiles p
-join public.geographic_areas a on a.code = 'san-juan'
-where lower(p.email) = lower('staff@example.com')
-on conflict do nothing;
+update public.profiles
+set account_status = 'active', is_active = true
+where lower(email) = lower('ncd.monitoring.sanjuantc@gmail.com')
+returning id, full_name, email, role, account_status, is_active;
 ```
 
-Use only a role that the organization has approved: `health_officer`, `barangay_nurse`, `barangay_health_worker`, or `viewer`. A viewer is not allowed to see the exact household map points or NCD details. Give staff only the geographic access they need.
+Confirm exactly one row is returned with `role = administrator`, `account_status = active`, and `is_active = true`. The first statement assigns the role in the canonical `user_roles` table; the database mirrors that role to `profiles.role`. Never update `profiles.role` directly.
 
-## 7. Deploy the staff-invitation Edge Function
+If an invitation opens the dashboard instead of account setup, use this checklist:
 
-The repository includes an administrator-only `create-staff-account` Edge Function. Deploy it from the repository root:
+1. The orange **Preview mode** banner appears at the top of the website, not in GitHub. If you do not see it, skip the banner check and still verify the repository secrets below. To open them, first go to the repository page on GitHub, click its **Settings** tab (on a narrow window it may be under **More**), then use the left menu **Secrets and variables > Actions**. The direct link is [Repository Actions secrets](https://github.com/ncdmonitoringsanjuantc-svg/barangay-san-juan-tabaco-city-ncd-monitoring-website/settings/secrets/actions). If the repository **Settings** tab or **Actions** secrets page is missing, your GitHub account likely lacks repository administration permission; ask a repository administrator to add or verify the secrets. Confirm these exact repository secrets exist and contain values for this Supabase project:
+   - `VITE_SUPABASE_URL` — the project URL, such as `https://your-project-ref.supabase.co`
+   - `VITE_SUPABASE_ANON_KEY` — the project's **publishable** key (not a secret or service-role key)
+2. Push the latest website code to `main`, or in GitHub open **Actions > Deploy to GitHub Pages > Run workflow**, select `main`, and start the workflow. Wait for both build and deploy to succeed, then hard-refresh the Pages site. The Preview mode banner should be gone. The banner in the screenshot means the deployed build is not connected to Supabase.
+3. In Supabase, verify **Authentication > URL Configuration** contains the Pages URL and the `/reset-password` URL from section 5. Save the settings.
+4. Open the invitation link again if it is still valid. The updated app routes Supabase invitation/recovery callbacks to the password form even when the link returns to the app's root. If the link has expired or was already used, use **Forgot password?** after the email is confirmed, or ask the administrator to resend the invitation.
+
+Invitations sent by the administrator interface also need the latest `create-staff-account` Edge Function deployed (section 7); that function explicitly redirects to `/reset-password`. Dashboard-created invitations use the Supabase Site URL, so the app callback fix and allowed redirect URL are important. Do not enter a password in SQL or share it with an administrator.
+
+Now sign in as the active administrator. Administrators do not need a geographic assignment to manage users or access the map.
+
+## 7. Deploy administrator user management
+
+From the repository root, deploy the administrator-only Edge Function:
 
 ```powershell
 npx supabase functions deploy create-staff-account
 ```
 
-Supabase supplies the function's project environment. Do not paste a service key into the deployment command. This deploys the server function, but the current staff-management screen is not fully wired to call it yet; continue inviting users through the Dashboard for now.
+The Edge Function uses Supabase's server-side `SUPABASE_SERVICE_ROLE_KEY`; Supabase provides this to the deployed function. Do not add a service-role or secret key to `.env.local`, GitHub Actions, browser code, or a command line. The function verifies the caller's signed-in session and active administrator role before listing users, sending invitations, editing accounts, or handling access changes.
+
+Open the deployed or locally configured app and sign in as the active administrator. Use **Management > User Management > Add new user** to invite staff, assign one of the approved roles, and select geographic areas from the actual `geographic_areas` records in Supabase. The migration seeds the approved barangay area `san-juan`; no Purok zones are invented. A Barangay Health Worker must have at least one valid area assignment.
+
+New staff accounts remain **Pending** until the invitation is accepted and an administrator activates them. Pending and inactive users cannot access protected modules. When an administrator deactivates an account, the database immediately blocks RLS access and the function revokes Auth sessions. All changes are recorded in **Management > Activity History**.
+
+The Supabase default email provider may be rate-limited. If invitations or password resets do not arrive, inspect **Authentication > Logs** and configure an approved SMTP provider before inviting real users. The resend-invitation action reports Auth errors instead of claiming success when Supabase does not send the email.
 
 See Supabase's [Edge Function deployment guide](https://supabase.com/docs/guides/functions/deploy).
 
@@ -303,7 +302,10 @@ If the repository's default branch is not `main`, update the branch in `.github/
 
 - In **Supabase > Table Editor**, confirm the migration-created tables exist.
 - In **Authentication > Users**, confirm the invited administrator exists.
-- In **SQL Editor**, confirm the administrator's profile has `role = administrator` and `is_active = true`.
+- In **SQL Editor**, confirm the administrator's profile has `role = administrator`, `account_status = active`, and `is_active = true`.
+- Sign in as administrator and confirm **User Management** shows live account counts and a real user list (not preview users).
+- Invite a test account, accept its invitation, set its password, activate it, and confirm the role and geographic assignments are visible in Supabase.
+- Deactivate the test account and verify it cannot read protected records; reactivate it only when appropriate.
 - Sign in locally. A configured URL and key should remove preview mode; a successful sign-in verifies Auth, not every data screen.
 - If you imported QGIS points, confirm they are in `household_map_points`, then open the map while signed in as an authorized user.
 - In GitHub **Actions**, confirm the latest deployment succeeded and the Pages site loads.
@@ -311,7 +313,7 @@ If the repository's default branch is not `main`, update the branch in `.github/
 
 ## What is and is not connected yet
 
-The Supabase client, authentication foundation, database migrations, protected map-point query, and QGIS import path are present. The public map boundary and roads are static public GeoJSON; private household points are designed to come from Supabase.
+The Supabase client, authentication foundation, database migrations, protected map-point query, QGIS import path, and administrator account-management module are present. The public map boundary and roads are static public GeoJSON; private household points are designed to come from Supabase.
 
 Setting up a project does **not** by itself connect every page. The new NCD patient registry schema and matching form are present, but the form is not yet connected to database reads or writes. Dashboard statistics, household CRUD, analytics, and content-management modules still include preview or static behavior and need their own Supabase service integration. Do not use preview values as real health statistics, and do not assume that a successful deployment means those modules are live.
 

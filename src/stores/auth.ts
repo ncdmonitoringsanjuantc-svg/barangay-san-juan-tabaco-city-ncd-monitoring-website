@@ -7,6 +7,7 @@ export const useAuthStore = defineStore('auth', {
     sessionReady: false,
     isAuthenticated: !isSupabaseConfigured,
     demoMode: !isSupabaseConfigured,
+    accountStatus: 'active' as 'pending' | 'active' | 'inactive',
     profile: { full_name: 'Health Administrator', role: 'administrator' },
   }),
   actions: {
@@ -21,6 +22,11 @@ export const useAuthStore = defineStore('auth', {
         const { error } = await supabase.auth.signInWithPassword({ email, password })
         if (error) throw error
         await this.restore()
+        if (this.accountStatus !== 'active') {
+          await supabase.auth.signOut()
+          this.isAuthenticated = false
+          throw new Error('Your account is pending administrator approval or has been deactivated. Contact your system administrator.')
+        }
       } finally {
         this.loading = false
       }
@@ -30,21 +36,28 @@ export const useAuthStore = defineStore('auth', {
         this.sessionReady = true
         return
       }
-      const { data } = await supabase.auth.getSession()
+      const { data, error: sessionError } = await supabase.auth.getSession()
+      if (sessionError) throw sessionError
       this.isAuthenticated = Boolean(data.session)
+      this.accountStatus = 'pending'
       if (data.session) {
-        const { data: profile } = await supabase
+        const { data: profile, error: profileError } = await supabase
           .from('profiles')
-          .select('full_name, role')
+          .select('full_name, role, account_status, is_active')
           .eq('id', data.session.user.id)
           .maybeSingle()
-        if (profile) this.profile = profile as typeof this.profile
+        if (profileError) throw profileError
+        if (profile) {
+          this.profile = { full_name: profile.full_name, role: profile.role }
+          this.accountStatus = profile.is_active ? profile.account_status : 'inactive'
+        }
       }
       this.sessionReady = true
     },
     async logout() {
       await supabase?.auth.signOut()
       this.isAuthenticated = false
+      this.accountStatus = 'inactive'
     },
   },
 })
