@@ -149,6 +149,8 @@ The project is deployed under a GitHub Pages repository path, not at the domain 
 
 The local address is for development. The GitHub Pages address is for the deployed application. If the repository owner or repository name changes, update the production URLs to match the new Pages address. Supabase documents this page and redirect matching in [Redirect URLs](https://supabase.com/docs/guides/auth/redirect-urls).
 
+GitHub Pages serves this single-page app through the built `index.html` fallback for routes such as `/reset-password`. Keep the `Deploy to GitHub Pages` workflow as the only Pages deployment workflow; publishing the source repository directly will produce a blank page.
+
 ## 6. Create the first administrator
 
 Do this only after the migrations have succeeded. Public self-registration is not the intended staff onboarding process; invite accounts individually.
