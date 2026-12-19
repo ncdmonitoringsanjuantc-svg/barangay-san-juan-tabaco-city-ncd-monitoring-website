@@ -1,0 +1,44 @@
+.map-page .map-status{max-width:48%;text-align:right;font-size:9px}
+.map-status span.status-error{background:#c40c0c}
+.map-label small{font-size:8px;font-weight:400;letter-spacing:0;text-transform:none}
+.map-filter-hint,.map-search-empty{margin:4px 0;color:#858585;font-size:9px;line-height:1.5}
+.map-search-empty{color:#c40c0c}
+.map-counts{margin-top:16px;padding-top:12px;border-top:1px solid #e8e5e1}
+.map-counts div{display:flex;justify-content:space-between;gap:8px;padding:5px 0;font-size:9px;color:#737373}
+.map-counts b{color:#252525}
+.dot.hypertension{background:#c40c0c}
+.dot.diabetes{background:#ff6500}
+.dot.cardiovascular{background:#d6a839}
+.dot.other{background:#737373}
+.gis-error{margin-top:12px;padding:10px;border-radius:8px;background:#fff0f0;color:#8e1515;font-size:9px;overflow-wrap:anywhere}
+.gis-error p{margin:5px 0 0;line-height:1.5}
+.map-canvas{position:relative;min-width:0}
+.map-controls{position:absolute;z-index:500;top:14px;right:14px;display:flex;flex-direction:column;gap:6px}
+.map-controls button{width:37px;height:37px;border:1px solid rgba(37,37,37,.12);border-radius:9px;background:#fff;color:#393939;display:grid;place-items:center;box-shadow:0 3px 12px rgba(37,37,37,.12)}
+.map-controls button:hover,.map-controls button.selected{background:#c40c0c;color:#fff}
+.map-house-marker{border:0;background:transparent}
+.map-house-marker span{display:block;width:16px;height:16px;border:2px solid white;border-radius:50% 50% 50% 0;background:#c40c0c;transform:rotate(-45deg);box-shadow:0 2px 7px rgba(37,37,37,.4)}
+.map-house-marker span:after{content:"";position:absolute;width:4px;height:4px;border-radius:50%;background:#fff;left:4px;top:4px}
+.marker-cluster-small,.marker-cluster-medium,.marker-cluster-large{background:rgba(196,12,12,.18)}
+.marker-cluster-small div,.marker-cluster-medium div,.marker-cluster-large div{background:#c40c0c;color:#fff;font-family:Poppins,sans-serif;font-weight:600}
+.leaflet-popup-content-wrapper{border-radius:9px}
+.leaflet-popup-content{font-family:Poppins,sans-serif;font-size:11px;line-height:1.6}
+.map-popup-meta,.map-popup-risk{display:block;color:#737373;font-size:9px}
+.map-popup-risk{color:#c40c0c;font-weight:600}
+.measure-hint{position:absolute;z-index:500;left:14px;bottom:18px;display:flex;align-items:center;gap:10px;max-width:calc(100% - 80px);padding:10px 12px;border:1px solid #e8e5e1;border-radius:10px;background:#fff;box-shadow:0 4px 16px rgba(37,37,37,.12);font-size:9px}
+.measure-hint span{color:#737373}
+.measure-hint strong{color:#c40c0c;white-space:nowrap}
+.measure-hint button{border:0;background:none;color:#737373;display:flex;align-items:center;gap:4px;font-size:9px}
+.map-canvas:fullscreen{width:100vw;height:100vh}
+.map-canvas:fullscreen .leaflet-map{width:100%;height:100%}
+@media(max-width:600px){
+  .map-layout{grid-template-columns:1fr;grid-template-rows:minmax(155px,auto) 1fr}
+  .map-panel{display:block;max-height:210px;overflow:auto;padding:10px 12px;border-right:0;border-bottom:1px solid #e8e5e1}
+  .map-panel .search-box{height:34px}
+  .map-label{margin:10px 0 4px}
+  .map-panel .check-row{height:25px}
+  .map-counts{display:flex;gap:14px;margin-top:8px;padding-top:6px}
+  .map-counts div{flex:1}
+  .gis-notice,.gis-error{margin-top:8px}
+  .measure-hint{left:6px;bottom:8px;gap:6px;padding:8px;flex-wrap:wrap}
+}
