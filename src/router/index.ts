@@ -34,13 +34,22 @@ const router = createRouter({
 
 router.beforeEach(async (to) => {
   const hashParams = new URLSearchParams(to.hash.replace(/^#/, ''))
+  const callbackError = hashParams.get('error_code')
+    ?? hashParams.get('error')
+    ?? (typeof to.query.error_code === 'string' ? to.query.error_code : null)
+    ?? (typeof to.query.error === 'string' ? to.query.error : null)
+  if (callbackError && (to.path !== '/login' || to.hash || to.query.auth_error !== callbackError)) {
+    return { path: '/login', query: { auth_error: callbackError }, replace: true }
+  }
+
   const authFlow = typeof to.query.type === 'string' ? to.query.type : hashParams.get('type')
   if (to.path !== '/reset-password' && ['invite', 'recovery', 'signup'].includes(authFlow ?? '')) {
     return { path: '/reset-password', query: to.query, hash: to.hash, replace: true }
   }
 
   const auth = useAuthStore()
-  if (!auth.sessionReady) await auth.restore()
+  const hasAuthErrorNotice = typeof to.query.auth_error === 'string'
+  if (!auth.sessionReady && !hasAuthErrorNotice) await auth.restore()
   if (to.meta.requiresAuth && !auth.isAuthenticated) return '/login'
   if (to.meta.requiresAuth && auth.accountStatus !== 'active') {
     if (auth.isAuthenticated) await auth.logout()

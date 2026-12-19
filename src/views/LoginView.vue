@@ -1,15 +1,32 @@
 <script setup lang="ts">
-import { ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { Activity, Eye, EyeOff, LockKeyhole, Mail, MapPin } from 'lucide-vue-next'
 import { useAuthStore } from '../stores/auth'
 
 const router = useRouter()
+const route = useRoute()
 const auth = useAuthStore()
 const email = ref('')
 const password = ref('')
 const showPassword = ref(false)
-const error = ref('')
+const error = ref(authCallbackError(route.query.auth_error))
+
+watch(() => route.query.auth_error, (value) => {
+  error.value = authCallbackError(value)
+})
+
+function authCallbackError(value: unknown): string {
+  if (value === 'otp_expired') {
+    return 'This invitation link has expired or was already used. If you already accepted it, use “Forgot password?” to set your password. Otherwise, ask an administrator to send a new invitation.'
+  }
+  if (value === 'access_denied') {
+    return 'This authentication link could not be verified. Request a new invitation or password reset link.'
+  }
+  return typeof value === 'string' && value
+    ? 'This authentication link is invalid or has expired. Request a new link and try again.'
+    : ''
+}
 
 async function login() {
   error.value = ''
