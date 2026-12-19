@@ -104,7 +104,9 @@ The repository migrations create the application tables, access policies, privat
    npx supabase db push --remote
    ```
 
-   `--remote` tells the CLI to use the linked hosted Supabase project instead of a local database. Review the target project and pending migration names, then confirm only if they target the new project you just created.    The expected files are `001_initial_schema.sql` through `004_admin_user_management.sql`. Do **not** run `supabase db reset` against a hosted project; a reset can delete data.
+   This includes the grant allowing authenticated users to read profiles permitted by the existing row-level security policies. Do not grant profile access to `anon` or disable row-level security.
+
+   `--remote` tells the CLI to use the linked hosted Supabase project instead of a local database. Review the target project and pending migration names, then confirm only if they target the intended project. The expected files are `001_initial_schema.sql` through `005_profiles_authenticated_select.sql`. Do **not** run `supabase db reset` against a hosted project; a reset can delete data.
 
 5. In the Supabase Dashboard, open **Table Editor** and confirm that tables such as `profiles`, `user_roles`, `user_zone_assignments`, `activity_logs`, `households`, `ncd_records`, `ncd_patient_registry`, `geographic_areas`, and `household_map_points` exist.
 
@@ -328,6 +330,7 @@ The workbook's household number has not been reconciled with the QGIS map point 
 | Preview mode remains visible | Check spelling and values in `.env.local`, then restart `npm run dev`. The URL must begin with `https://` and the browser key must be publishable. |
 | CLI says it cannot find or link the project | Confirm the project reference, run `npx supabase login`, and make sure you are in the repository root. Re-enter the database password only when the CLI prompts. |
 | Migration is missing or fails | Confirm the linked project is the intended new project and inspect the CLI's pending migration list. Do not reset a hosted database. Ask an administrator to review if the target already contains data. |
+| Login says permission denied for table `profiles` | Apply migration `005_profiles_authenticated_select.sql` with `npx supabase db push --remote`. It grants `SELECT` to authenticated users while keeping row-level security enabled. |
 | Invitation or password reset link fails | Check **Authentication > URL Configuration** for the exact local or Pages path, then resend the invitation/reset email. Check Auth logs and email/SMTP settings if no email arrives. |
 | Map has no private points | Check the import command result and `household_map_points` table. Sign in with an active staff/admin profile; assign staff to area code `san-juan`. Viewers cannot see private points. |
 | No disease category appears on a point | The QGIS reference must match `households.reference_no`, and the household must have authorized, active/monitoring NCD records. |
