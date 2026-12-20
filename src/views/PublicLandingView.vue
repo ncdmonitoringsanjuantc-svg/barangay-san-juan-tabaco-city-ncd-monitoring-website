@@ -259,15 +259,14 @@ onMounted(() => {
         <div class="landing-team-heading"><div><p class="landing-eyebrow"><span></span>PROJECT TEAM</p><h3>Created for the community</h3></div><RouterLink class="landing-text-link" to="/about">Meet the project team <ArrowRight :size="15" /></RouterLink></div>
         <div class="landing-team-grid">
           <article class="landing-team-card">
-            <div class="landing-person-placeholder" role="img" :aria-label="`Portrait placeholder for project proponent ${projectProponent.name}`"><span>{{ projectProponent.initials }}</span><small>PHOTO<br>NOT PROVIDED</small></div>
+            <img class="landing-person-photo" :src="projectProponent.image" :alt="projectProponent.name">
             <div><small>PROJECT PROPONENT</small><b>{{ projectProponent.name }}</b><span>{{ projectProponent.role }}</span></div>
           </article>
           <article v-for="person in projectDevelopers" :key="person.name" class="landing-team-card">
-            <div class="landing-person-placeholder" role="img" :aria-label="`Portrait placeholder for developer ${person.name}`"><span>{{ person.initials }}</span><small>PHOTO<br>NOT PROVIDED</small></div>
+            <img class="landing-person-photo" :src="person.image" :alt="person.name">
             <div><small>DEVELOPER</small><b>{{ person.name }}</b><span>{{ person.role }}</span></div>
           </article>
         </div>
-        <p class="landing-photo-note">Contributor photographs were not included in the repository assets. These placeholders will be replaced when verified portraits are provided.</p>
       </div>
     </section>
 
@@ -458,14 +457,11 @@ onMounted(() => {
 .landing-team-heading .landing-text-link{margin:0;padding:0}
 .landing-team-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:11px}
 .landing-team-card{display:flex;align-items:center;gap:11px;padding:12px;border:1px solid #f0e9e5;border-radius:11px;background:#fdfbf9}
-.landing-person-placeholder{display:flex;width:54px;height:54px;flex:none;flex-direction:column;align-items:center;justify-content:center;gap:2px;border:1px solid #e4cfca;border-radius:50%;background:linear-gradient(145deg,#f6e8e4,#fff7f1);color:#803342}
-.landing-person-placeholder span{font-size:14px;font-weight:800}
-.landing-person-placeholder small{font-size:5px;font-weight:800;line-height:1.1;text-align:center}
+.landing-person-photo{display:block;width:54px;height:54px;flex:none;border:1px solid #e4cfca;border-radius:50%;object-fit:cover;object-position:center}
 .landing-team-card>div:last-child{display:grid;gap:3px}
 .landing-team-card>div:last-child small{color:#9c746c;font-size:7px;font-weight:800;letter-spacing:.8px}
 .landing-team-card b{color:#50353a;font-size:10px}
 .landing-team-card>div:last-child>span{color:#777d80;font-size:8px}
-.landing-photo-note{margin:11px 0 0;color:#7a8183;font-size:8px}
 .landing-education{width:100%;max-width:none;padding-right:max(26px,calc((100% - 1188px)/2));padding-left:max(26px,calc((100% - 1188px)/2));background:linear-gradient(180deg,#f8f3f0,#fff)}
 .landing-section-heading-row{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;max-width:1188px;margin:0 auto 25px}
 .landing-section-heading-row>div{max-width:760px}
@@ -591,8 +587,7 @@ onMounted(() => {
 .landing-intended-users p{margin:5px 0 0;color:#625b5d}
 .landing-text-link{font-size:12px}
 .landing-team-heading h3{font-size:20px}
-.landing-person-placeholder small{font-size:7px}
-.landing-team-card>div:last-child small,.landing-team-card>div:last-child>span,.landing-photo-note{font-size:11px}
+.landing-team-card>div:last-child small,.landing-team-card>div:last-child>span{font-size:11px}
 .landing-team-card b{font-size:13px}
 .landing-ncd-intro b{font-size:14px}
 .landing-ncd-intro p{font-size:13px}
@@ -650,7 +645,6 @@ onMounted(() => {
 :global(.public-site.dark-mode .landing-objectives-list li),
 :global(.public-site.dark-mode .landing-intended-users p),
 :global(.public-site.dark-mode .landing-team-card>div:last-child>span),
-:global(.public-site.dark-mode .landing-photo-note),
 :global(.public-site.dark-mode .landing-ncd-intro p),
 :global(.public-site.dark-mode .landing-section-subhead p),
 :global(.public-site.dark-mode .landing-disease-copy small),
@@ -703,7 +697,6 @@ onMounted(() => {
 :global(.public-site.dark-mode .landing-feature-link),
 :global(.public-site.dark-mode .landing-contact-empty a){color:#f2a5a6}
 :global(.public-site.dark-mode .landing-text-link:hover){color:#ffbdbd}
-:global(.public-site.dark-mode .landing-person-placeholder),
 :global(.public-site.dark-mode .landing-contact-photo),
 :global(.public-site.dark-mode .landing-bhw-photo){border-color:#534247;background:#2c242b;color:#f2b5b0}
 :global(.public-site.dark-mode .landing-education){background:linear-gradient(180deg,#151f29,#0e141b)}
