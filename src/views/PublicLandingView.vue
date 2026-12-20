@@ -4,8 +4,8 @@ import type { Component } from 'vue'
 import { RouterLink } from 'vue-router'
 import {
   Activity, Apple, ArrowRight, BookOpen, Building2, CalendarDays, Check,
-  ClipboardList, Clock3, Database, Droplets, Dumbbell, HeartPulse, House,
-  Lightbulb, Mail, MapPin, MapPinned, Phone, Ribbon, ShieldCheck,
+  Clock3, Droplets, Dumbbell, HeartPulse, House, Lightbulb, Mail, MapPin,
+  MapPinned, Phone, Ribbon, ShieldCheck,
   Stethoscope, Users, Wind,
 } from 'lucide-vue-next'
 import { usePublicAreaMap } from '../composables/usePublicAreaMap'
@@ -77,57 +77,6 @@ const nurse = computed(() => publishedContacts.value.find(person => person.posit
 const primaryContacts = computed(() => [captain.value, nurse.value]
   .filter((person): person is ContactPerson => Boolean(person)))
 const healthWorkers = computed(() => publishedContacts.value.filter(person => person.position === 'barangay_health_worker'))
-
-const featureCards = [
-  {
-    title: 'Dashboard',
-    description: 'Role-authorized summaries help health teams review community monitoring activity.',
-    icon: Activity,
-    path: '/app',
-    tone: 'maroon',
-    requiresAuth: true,
-  },
-  {
-    title: 'Community Health Map',
-    description: 'Public boundary layers provide context; protected household points require authorized access.',
-    icon: MapPinned,
-    path: '/app/health-map',
-    tone: 'orange',
-    requiresAuth: true,
-  },
-  {
-    title: 'Analytics and Reports',
-    description: 'Review aggregate health summaries and permitted reports inside the secured application.',
-    icon: Database,
-    path: '/app',
-    tone: 'blue',
-    requiresAuth: true,
-  },
-  {
-    title: 'Household Management',
-    description: 'Use authorized household references with map-linked health monitoring workflows.',
-    icon: House,
-    path: '/app/ncd-records',
-    tone: 'green',
-    requiresAuth: true,
-  },
-  {
-    title: 'NCD Record Management',
-    description: 'Authorized Barangay Nurses can manage NCD records and follow-up information.',
-    icon: ClipboardList,
-    path: '/app/ncd-records',
-    tone: 'red',
-    requiresAuth: true,
-  },
-  {
-    title: 'NCD Information Center',
-    description: 'Read published information about NCDs, prevention, treatment, and healthy habits.',
-    icon: BookOpen,
-    path: '/ncd-information',
-    tone: 'gold',
-    requiresAuth: false,
-  },
-]
 
 function phoneHref(number?: string | null) {
   if (!number?.trim()) return ''
@@ -365,21 +314,6 @@ onMounted(() => {
       <p class="landing-emergency-note"><ShieldCheck :size="15" />For medical emergencies, seek immediate assistance from an appropriate healthcare facility or emergency service.</p>
     </section>
 
-    <section id="features-preview" class="landing-section landing-features">
-      <div class="landing-section-heading">
-        <p class="landing-eyebrow"><span></span>EXPLORE THE SYSTEM</p>
-        <h2>Tools designed for authorized health teams.</h2>
-        <p>Operational modules require an active account. Sign in to access protected health information and role-authorized workflows.</p>
-      </div>
-      <div class="landing-feature-grid">
-        <RouterLink v-for="feature in featureCards" :key="feature.title" class="landing-feature-card" :to="feature.path">
-          <span class="landing-feature-icon" :class="feature.tone"><component :is="feature.icon" :size="22" /></span>
-          <h3>{{ feature.title }}</h3><p>{{ feature.description }}</p>
-          <span class="landing-feature-link">{{ feature.requiresAuth === false ? 'Browse public resources' : 'Sign in to explore' }} <ArrowRight :size="14" /></span>
-        </RouterLink>
-      </div>
-    </section>
-
     <section class="landing-cta">
       <div><p class="landing-eyebrow"><span></span>HEALTHIER TOGETHER</p><h2>Together, Let’s Build a Healthier Barangay.</h2><p>Through organized health information and geographic monitoring, we can support better understanding of community health conditions and promote informed health initiatives.</p></div>
       <RouterLink to="/login">Sign In to the System <ArrowRight :size="17" /></RouterLink>
@@ -548,20 +482,6 @@ onMounted(() => {
 .landing-service-strip small{color:#81898b;font-size:7px}
 .landing-emergency-note{display:flex;align-items:center;justify-content:center;gap:7px;margin:18px 0 0;color:#7b6865;font-size:8px;text-align:center}
 .landing-emergency-note svg{flex:none;color:#8a956f}
-.landing-features{width:100%;max-width:none;padding:72px max(26px,calc((100% - 1188px)/2)) 76px;background:#f8f3f0}
-.landing-feature-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}
-.landing-feature-card{display:flex;min-height:190px;flex-direction:column;align-items:flex-start;padding:18px;border:1px solid #eee2dd;border-radius:12px;background:#fff;color:inherit;text-decoration:none;transition:transform .18s ease,box-shadow .18s ease}
-.landing-feature-card:hover{transform:translateY(-2px);box-shadow:0 10px 24px #4c292b12}
-.landing-feature-icon{display:grid;width:39px;height:39px;place-items:center;border-radius:11px}
-.landing-feature-icon.maroon{background:#f4e8e8;color:#843242}
-.landing-feature-icon.orange{background:#faeee6;color:#ae5734}
-.landing-feature-icon.blue{background:#eaf1f5;color:#4c7489}
-.landing-feature-icon.green{background:#edf3e9;color:#688159}
-.landing-feature-icon.red{background:#fae9e8;color:#a13d42}
-.landing-feature-icon.gold{background:#f8f1df;color:#a27a32}
-.landing-feature-card h3{margin:12px 0 0;color:#4e2c32;font-size:12px}
-.landing-feature-card p{margin:6px 0 12px;color:#737b7f;font-size:9px;line-height:1.65}
-.landing-feature-link{display:flex;align-items:center;gap:6px;margin-top:auto;color:#863541;font-size:8px;font-weight:700}
 .landing-cta{display:flex;align-items:center;justify-content:space-between;gap:24px;padding:40px max(26px,calc((100% - 1188px)/2));background:linear-gradient(110deg,#5b202f,#82303e 65%,#a94840);color:white}
 .landing-cta .landing-eyebrow{color:#f2cbb7}
 .landing-cta .landing-eyebrow>span{background:#e9a86f}
@@ -610,9 +530,7 @@ onMounted(() => {
 .landing-bhw-list b{font-size:13px}
 .landing-contact-empty b{font-size:14px}
 .landing-contact-empty span,.landing-contact-empty a,.landing-service-strip b,.landing-service-strip small,.landing-emergency-note{font-size:12px}
-.landing-feature-card h3{font-size:15px}
-.landing-feature-card p{font-size:13px}
-.landing-feature-link{font-size:12px}
+
 .landing-cta p:not(.landing-eyebrow){font-size:14px}
 .landing-cta>a{font-size:12px}
 :global(.public-site.dark-mode .public-landing){--land-maroon:#f2dfe0;--land-red:#f09195;--land-orange:#e5946d;--land-ink:#e5ebf2;--land-copy:#b8c4cf;color:var(--land-ink)}
@@ -633,7 +551,6 @@ onMounted(() => {
 :global(.public-site.dark-mode .landing-office-card h3),
 :global(.public-site.dark-mode .landing-bhw-list b),
 :global(.public-site.dark-mode .landing-service-strip b),
-:global(.public-site.dark-mode .landing-feature-card h3),
 :global(.public-site.dark-mode .landing-team-card b),
 :global(.public-site.dark-mode .landing-contact-empty b){color:#eef2f7}
 :global(.public-site.dark-mode .landing-hero h1 em){color:#f09195}
@@ -658,7 +575,6 @@ onMounted(() => {
 :global(.public-site.dark-mode .landing-bhw-list small),
 :global(.public-site.dark-mode .landing-service-strip small),
 :global(.public-site.dark-mode .landing-emergency-note),
-:global(.public-site.dark-mode .landing-feature-card p),
 :global(.public-site.dark-mode .landing-contact-empty span){color:#b8c4cf}
 :global(.public-site.dark-mode .landing-secondary-button),
 :global(.public-site.dark-mode .landing-outline-link){border-color:#4b5c6e;background:#1c2732;color:#f1dfe0}
@@ -674,7 +590,6 @@ onMounted(() => {
 :global(.public-site.dark-mode .landing-bhw-card),
 :global(.public-site.dark-mode .landing-office-card),
 :global(.public-site.dark-mode .landing-service-strip article),
-:global(.public-site.dark-mode .landing-feature-card),
 :global(.public-site.dark-mode .landing-content-state){border-color:#34414f;background:#1a2530;box-shadow:0 8px 24px rgba(0,0,0,.22)}
 :global(.public-site.dark-mode .landing-map-card-head b){color:#e8eef4}
 :global(.public-site.dark-mode .landing-map-card-head small),
@@ -697,13 +612,11 @@ onMounted(() => {
 :global(.public-site.dark-mode .landing-contact-person small),
 :global(.public-site.dark-mode .landing-featured-item>span:nth-child(2)>small){color:#e8a9a1}
 :global(.public-site.dark-mode .landing-text-link),
-:global(.public-site.dark-mode .landing-feature-link),
 :global(.public-site.dark-mode .landing-contact-empty a){color:#f2a5a6}
 :global(.public-site.dark-mode .landing-text-link:hover){color:#ffbdbd}
 :global(.public-site.dark-mode .landing-contact-photo),
 :global(.public-site.dark-mode .landing-bhw-photo){border-color:#534247;background:#2c242b;color:#f2b5b0}
 :global(.public-site.dark-mode .landing-education){background:linear-gradient(180deg,#151f29,#0e141b)}
-:global(.public-site.dark-mode .landing-features){background:#151f29}
 :global(.public-site.dark-mode .landing-ncd-reminder){background:#2a2a24;color:#e5d3a3}
 :global(.public-site.dark-mode .landing-content-state){color:#b8c4cf}
 :global(.public-site.dark-mode .landing-content-state.error-state){color:#f2a5a6}
@@ -716,18 +629,12 @@ onMounted(() => {
 :global(.public-site.dark-mode .landing-bhw-list a){border-color:#385042;background:#1f3028;color:#8cc89c}
 :global(.public-site.dark-mode .landing-cta){background:linear-gradient(110deg,#3d1724,#652533 65%,#7c3430)}
 :global(.public-site.dark-mode .landing-icon-box.maroon),
-:global(.public-site.dark-mode .landing-feature-icon.maroon),
 :global(.public-site.dark-mode .landing-disease-icon),
 :global(.public-site.dark-mode .landing-ncd-intro>span:first-child),
 :global(.public-site.dark-mode .landing-service-strip article>span){background:#382228;color:#f3a8ab}
-:global(.public-site.dark-mode .landing-icon-box.orange),
-:global(.public-site.dark-mode .landing-feature-icon.orange){background:#3a2a20;color:#ffb484}
-:global(.public-site.dark-mode .landing-icon-box.gold),
-:global(.public-site.dark-mode .landing-feature-icon.gold){background:#38311d;color:#f1ce6b}
-:global(.public-site.dark-mode .landing-feature-icon.blue){background:#1f3145;color:#a9ceff}
-:global(.public-site.dark-mode .landing-feature-icon.green),
+:global(.public-site.dark-mode .landing-icon-box.orange){background:#3a2a20;color:#ffb484}
+:global(.public-site.dark-mode .landing-icon-box.gold){background:#38311d;color:#f1ce6b}
 :global(.public-site.dark-mode .landing-bhw-heading>span){background:#1e3528;color:#93e5ad}
-:global(.public-site.dark-mode .landing-feature-icon.red){background:#3a2226;color:#ffadb1}
 :global(.public-site.dark-mode .landing-disease-card>svg),
 :global(.public-site.dark-mode .landing-topic-list a svg:last-child),
 :global(.public-site.dark-mode .landing-featured-item>svg),
@@ -742,7 +649,7 @@ onMounted(() => {
 @media(max-width:1100px){
   .landing-hero{padding-right:24px;padding-left:24px}
   .landing-section{padding-right:24px;padding-left:24px}
-  .landing-education,.landing-features,.landing-cta{padding-right:24px;padding-left:24px}
+  .landing-education,.landing-cta{padding-right:24px;padding-left:24px}
 }
 @media(max-width:980px){
   .landing-hero{padding-top:48px}
@@ -766,11 +673,10 @@ onMounted(() => {
   .landing-ncd-intro>div{min-width:calc(100% - 70px)}
   .landing-ncd-reminder{margin-left:64px}
   .landing-disease-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .landing-feature-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
   .landing-education-lower{grid-template-columns:1fr}
   .landing-contact-grid{grid-template-columns:1fr}
   .landing-service-strip{grid-template-columns:1fr}
-  .landing-education,.landing-features{padding:52px 20px}
+  .landing-education{padding:52px 20px}
   .landing-cta{align-items:flex-start;flex-direction:column;padding:32px 20px}
 }
 @media(max-width:520px){
@@ -780,14 +686,13 @@ onMounted(() => {
   .landing-hero-description{font-size:14px}
   .landing-hero-bottom{flex-wrap:wrap}
   .landing-section{padding:44px 16px}
-  .landing-education,.landing-features{padding:44px 16px}
+  .landing-education{padding:44px 16px}
   .landing-cta{padding:28px 16px}
   .landing-section-heading h2{font-size:25px}
   .landing-team{padding:15px}
   .landing-team-heading{align-items:flex-start;flex-direction:column}
   .landing-team-grid{grid-template-columns:1fr}
   .landing-disease-grid{grid-template-columns:1fr}
-  .landing-feature-grid{grid-template-columns:1fr}
   .landing-topic-list{grid-template-columns:1fr}
   .landing-ncd-intro{padding:13px}
   .landing-ncd-intro>div{min-width:calc(100% - 62px)}
@@ -795,7 +700,7 @@ onMounted(() => {
 }
 @media(prefers-reduced-motion:reduce){
   .landing-spinner{animation:none}
-  .landing-primary-button,.landing-secondary-button,.landing-outline-link,.landing-disease-card,.landing-feature-card{transition:none}
+  .landing-primary-button,.landing-secondary-button,.landing-outline-link,.landing-disease-card{transition:none}
   .landing-team-card{transition:none}
   .landing-team-card:hover{transform:none}
 }
