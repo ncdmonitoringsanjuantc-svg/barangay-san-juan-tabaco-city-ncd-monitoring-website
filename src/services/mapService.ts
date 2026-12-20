@@ -10,6 +10,9 @@ export interface HouseholdMapPoint {
   household_id: number | null
   disease_categories: string[]
   high_risk: boolean
+  household_head: string | null
+  address: string | null
+  area_name: string | null
 }
 
 export async function fetchAuthorizedHouseholdMapPoints(): Promise<HouseholdMapPoint[]> {
@@ -17,7 +20,7 @@ export async function fetchAuthorizedHouseholdMapPoints(): Promise<HouseholdMapP
 
   const { data, error } = await supabase
     .from('map_household_points')
-    .select('source_id,reference_no,house_no,latitude,longitude,area_id,household_id,disease_categories,high_risk')
+    .select('source_id,reference_no,house_no,latitude,longitude,area_id,household_id,disease_categories,high_risk,household_head,address,area_name')
     .order('reference_no')
 
   if (error) throw error

@@ -1,0 +1,1094 @@
+html.dark-mode,
+html.dark-mode body {
+  color-scheme: dark;
+  color: #e5ebf2;
+  background: #0e141b;
+}
+
+html.dark-mode .login-page,
+html.dark-mode .login-panel {
+  color: #e5ebf2;
+  background: #0e141b;
+}
+
+html.dark-mode .login-card {
+  color: #e5ebf2;
+  background: #1a2530;
+  border-color: #34414f;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, .35);
+}
+
+html.dark-mode .login-card h2 {
+  color: #eef2f7;
+}
+
+html.dark-mode .login-card label {
+  color: #dce4ec;
+}
+
+html.dark-mode .login-card .eyebrow {
+  color: #f0a1a1;
+}
+
+html.dark-mode .login-card .muted {
+  color: #b8c4cf;
+}
+
+html.dark-mode .login-card .input-wrap {
+  color: #a8b5c2;
+  background: #131c25;
+  border-color: #3f4f60;
+}
+
+html.dark-mode .login-card .input-wrap:focus-within {
+  border-color: #e07b80;
+  box-shadow: 0 0 0 3px rgba(224, 123, 128, .22);
+}
+
+html.dark-mode .login-card .input-wrap input {
+  color: #eef2f7;
+  background: transparent;
+}
+
+html.dark-mode .login-card .input-wrap input::placeholder {
+  color: #8393a3;
+}
+
+html.dark-mode .login-card .mobile-brand,
+html.dark-mode .login-card .back-link {
+  color: #f2a8a9;
+}
+
+html.dark-mode .login-card .error-message {
+  color: #ffb4b9;
+  background: #351c22;
+  border: 1px solid #6e3239;
+}
+
+html.dark-mode .login-card .success-message {
+  color: #93e5ad;
+  background: #1e3528;
+  border: 1px solid #355c44;
+}
+
+.app-shell.dark-mode {
+  color-scheme: dark;
+  --red: #e07b80;
+  --orange: #e5946d;
+  --yellow: #e2c267;
+  --green: #72c495;
+  --blue: #89b2ec;
+  --off: #0e141b;
+  --gray: #a8b5c2;
+  --border: #2f3d4d;
+  color: #e5ebf2;
+  background: #0e141b;
+}
+
+.app-shell:not(.dark-mode) {
+  color: #342b2d;
+  background: #fbf9f7;
+}
+
+.app-shell:not(.dark-mode) .main-area,
+.app-shell:not(.dark-mode) .page-content {
+  background: #fbf9f7;
+}
+
+.app-shell.dark-mode .main-area,
+.app-shell.dark-mode .page-content {
+  color: #e5ebf2;
+  background: #0e141b;
+}
+
+.app-shell.dark-mode .topbar {
+  color: #e5ebf2;
+  background: #151d26;
+  border-color: #2c3948;
+}
+
+.app-shell.dark-mode .sidebar {
+  color: #f0e6e9;
+  background: #1d141b;
+  border-color: #3a2731;
+}
+
+.app-shell:not(.dark-mode) .sidebar {
+  color: #fff;
+  background: linear-gradient(180deg, #4f1c2b 0%, #682435 100%);
+  border-color: #421723;
+}
+
+.app-shell.dark-mode .sidebar-head,
+.app-shell.dark-mode .sidebar-footer {
+  border-color: #3a2731;
+}
+
+.app-shell:not(.dark-mode) .sidebar-head,
+.app-shell:not(.dark-mode) .sidebar-footer {
+  border-color: rgba(255, 255, 255, .18);
+}
+
+.app-shell.dark-mode .brand-name strong,
+.app-shell.dark-mode .topbar-left h1,
+.app-shell.dark-mode .profile-copy b {
+  color: #eef2f7;
+}
+
+.app-shell.dark-mode .sidebar .brand-name small,
+.app-shell.dark-mode .topbar-left small,
+.app-shell.dark-mode .profile-copy small {
+  color: #a8b5c2;
+}
+
+.app-shell.dark-mode .sidebar .brand-name small {
+  color: #c8afb4;
+}
+
+.app-shell:not(.dark-mode) .sidebar .brand-name strong,
+.app-shell:not(.dark-mode) .sidebar .brand-name small {
+  color: #fff;
+}
+
+.app-shell.dark-mode .nav-label {
+  color: #d2a4a8;
+}
+
+.app-shell:not(.dark-mode) .sidebar .nav-label {
+  color: #f2ccd0;
+}
+
+.app-shell.dark-mode .nav-item {
+  color: #d4c6ca;
+}
+
+.app-shell:not(.dark-mode) .sidebar .nav-item {
+  color: rgba(255, 255, 255, .92);
+}
+
+.app-shell.dark-mode .nav-item:hover {
+  color: #fff;
+  background: #2f1d26;
+}
+
+.app-shell.dark-mode .nav-item.active {
+  color: #fff;
+  background: #462632;
+}
+
+.app-shell.dark-mode .nav-item.active:before {
+  background: #e07b80;
+}
+
+.app-shell:not(.dark-mode) .sidebar .nav-item:hover {
+  color: #fff;
+  background: rgba(255, 255, 255, .12);
+}
+
+.app-shell:not(.dark-mode) .sidebar .nav-item.active {
+  color: #fff;
+  background: rgba(255, 255, 255, .2);
+}
+
+.app-shell:not(.dark-mode) .sidebar .nav-item.active:before {
+  background: #f6c49e;
+}
+
+.app-shell.dark-mode .primary-button {
+  background: #96323e;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, .28);
+}
+
+.app-shell.dark-mode .primary-button:hover:not(:disabled) {
+  background: #ab3c49;
+}
+
+.app-shell.dark-mode .sidebar-head .brand-mark {
+  background: linear-gradient(145deg, #8b2e40, #b84a45);
+}
+
+.app-shell:not(.dark-mode) .sidebar-head .brand-mark {
+  background: rgba(255, 255, 255, .16);
+  border: 1px solid rgba(255, 255, 255, .28);
+}
+
+.app-shell:not(.dark-mode) .sidebar .nav-item.logout,
+.app-shell:not(.dark-mode) .sidebar .mobile-close {
+  color: #fff;
+}
+
+.app-shell.dark-mode .sidebar .nav-item.logout {
+  color: #ffb0a7;
+}
+
+.app-shell.dark-mode .theme-toggle {
+  width: 38px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  flex: none;
+  border: 1px solid #354252;
+  border-radius: 10px;
+  color: #dbe5f0;
+  background: #1c2732;
+  cursor: pointer;
+  transition: background-color .15s ease, border-color .15s ease, color .15s ease;
+}
+
+.app-shell.dark-mode .theme-toggle:hover {
+  color: #ffd36b;
+  border-color: #617083;
+  background: #273443;
+}
+
+.app-shell:not(.dark-mode) .theme-toggle {
+  width: 38px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  flex: none;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  color: #596575;
+  background: #fff;
+  cursor: pointer;
+  transition: background-color .15s ease, border-color .15s ease, color .15s ease;
+}
+
+.app-shell:not(.dark-mode) .theme-toggle:hover {
+  color: #9a5a07;
+  border-color: #e3c991;
+  background: #fff9e9;
+}
+
+.app-shell.dark-mode .notification-button,
+.app-shell.dark-mode .menu-button,
+.app-shell.dark-mode .collapse-button,
+.app-shell.dark-mode .mobile-close {
+  color: #c5cfda;
+  background: transparent;
+}
+
+.app-shell.dark-mode .notification-button:hover,
+.app-shell.dark-mode .menu-button:hover,
+.app-shell.dark-mode .collapse-button:hover {
+  background: #26323e;
+}
+
+.app-shell.dark-mode .notification-popover,
+.app-shell.dark-mode .notification-popover > header,
+.app-shell.dark-mode .notification-item {
+  color: #e5ebf2;
+  background: #18212b;
+  border-color: #2c3948;
+}
+
+.app-shell.dark-mode .notification-item.unread {
+  background: #30242a;
+}
+
+.app-shell.dark-mode .notification-item b,
+.app-shell.dark-mode .notification-popover > header b {
+  color: #eef2f7;
+}
+
+.app-shell.dark-mode .error-message {
+  color: #ffb0b0;
+  background: #3a2226;
+  border-color: #65333b;
+}
+
+.app-shell.dark-mode .success-message {
+  color: #9ae5b1;
+  background: #1e3326;
+  border-color: #315c3d;
+}
+
+.app-shell.dark-mode .gis-notice {
+  color: #ffe09a;
+  background: #342e20;
+  border-color: #62512a;
+}
+
+.app-shell.dark-mode .gis-notice p {
+  color: #e8d9ae;
+}
+
+.app-shell.dark-mode .gis-error {
+  color: #ffb0b0;
+  background: #3a2226;
+  border-color: #65333b;
+}
+
+.app-shell.dark-mode .demo-banner {
+  color: #ffd27b;
+  background: #352b1a;
+  border-color: #67512a;
+}
+
+.app-shell.dark-mode .demo-note {
+  color: #c1cad5;
+}
+
+.app-shell.dark-mode .demo-note b {
+  color: #ffb17a;
+}
+
+.app-shell.dark-mode .page-heading h2,
+.app-shell.dark-mode .map-heading-copy h2,
+.app-shell.dark-mode .assigned-area-heading h3,
+.app-shell.dark-mode .library-card h4,
+.app-shell.dark-mode .user-empty strong {
+  color: #e5ebf2;
+}
+
+.app-shell.dark-mode .page-heading p,
+.app-shell.dark-mode .map-subtitle,
+.app-shell.dark-mode .user-subtitle {
+  color: #a4b0bf;
+}
+
+.app-shell.dark-mode .settings-card,
+.app-shell.dark-mode .stat-card,
+.app-shell.dark-mode .panel,
+.app-shell.dark-mode .table-card,
+.app-shell.dark-mode .user-stat,
+.app-shell.dark-mode .library-card,
+.app-shell.dark-mode .household-info-panel,
+.app-shell.dark-mode .household-summary-card,
+.app-shell.dark-mode .household-ncd-card,
+.app-shell.dark-mode .map-overlay-panel,
+.app-shell.dark-mode .map-filter-bar,
+.app-shell.dark-mode .report-filters,
+.app-shell.dark-mode .password-card,
+.app-shell.dark-mode .profile-card,
+.app-shell.dark-mode .contact-card,
+.app-shell.dark-mode .content-card,
+.app-shell.dark-mode .activity-card {
+  color: #e0e7ef;
+  background: #151e28;
+  border-color: #2c3948;
+}
+
+.app-shell.dark-mode .welcome-panel {
+  background: linear-gradient(125deg, #34242b, #202a35 64%, #1a3030);
+}
+
+.app-shell.dark-mode .welcome-panel h1,
+.app-shell.dark-mode .welcome-panel h2,
+.app-shell.dark-mode .welcome-panel p {
+  color: #f3f5f8;
+}
+
+.app-shell.dark-mode .health-analytics {
+  --health-ink: #e5ebf2;
+  --health-muted: #a4b0bf;
+  --health-border: #2c3948;
+  --health-track: #293644;
+}
+
+.app-shell.dark-mode .health-summary-card,
+.app-shell.dark-mode .health-panel,
+.app-shell.dark-mode .health-highlight {
+  color: #e5ebf2;
+  background: #151e28;
+  border-color: #2c3948;
+}
+
+.app-shell.dark-mode .health-panel h3,
+.app-shell.dark-mode .health-summary-card strong,
+.app-shell.dark-mode .health-highlight strong {
+  color: #eaf0f6;
+}
+
+.app-shell.dark-mode .health-summary-card small,
+.app-shell.dark-mode .health-panel p,
+.app-shell.dark-mode .health-period-note {
+  color: #a4b0bf;
+}
+
+.app-shell.dark-mode .health-highlight strong {
+  color: #ffe08a;
+}
+
+.app-shell.dark-mode .health-bar-label,
+.app-shell.dark-mode .health-bar-row > strong,
+.app-shell.dark-mode .health-chart-legend span,
+.app-shell.dark-mode .health-chart-legend b,
+.app-shell.dark-mode .health-rank-content > b,
+.app-shell.dark-mode .health-ranked-list li > strong,
+.app-shell.dark-mode .health-period-note strong {
+  color: #dce4ed;
+}
+
+.app-shell.dark-mode .report-filters label,
+.app-shell.dark-mode .report-filters input,
+.app-shell.dark-mode .health-bar-row > span {
+  color: #dce4ed;
+}
+
+.app-shell.dark-mode .map-search-box,
+.app-shell.dark-mode .map-filter-select,
+.app-shell.dark-mode .map-reset-button,
+.app-shell.dark-mode .map-fullscreen-button,
+.app-shell.dark-mode .map-controls button,
+.app-shell.dark-mode .measure-hint {
+  color: #dce4ed;
+  background: #1b2631;
+  border-color: #354252;
+}
+
+.app-shell.dark-mode .map-search-box input,
+.app-shell.dark-mode .map-filter-select select {
+  color: #e5ebf2;
+  background: #10171f;
+}
+
+.app-shell.dark-mode .map-fullscreen-button {
+  color: #fff;
+  background: #96323e;
+  border-color: #96323e;
+}
+
+.app-shell.dark-mode .map-fullscreen-button:hover {
+  background: #ab3c49;
+  border-color: #ab3c49;
+}
+
+.app-shell.dark-mode .map-results,
+.app-shell.dark-mode .map-status,
+.app-shell.dark-mode .map-overlay-heading,
+.app-shell.dark-mode .map-legend-list,
+.app-shell.dark-mode .geographic-summary,
+.app-shell.dark-mode .household-info-panel {
+  color: #dce4ed;
+}
+
+.app-shell.dark-mode .map-counts b,
+.app-shell.dark-mode .map-page .map-header h2,
+.app-shell.dark-mode .map-results strong,
+.app-shell.dark-mode .map-filter-heading,
+.app-shell.dark-mode .map-filter-chip,
+.app-shell.dark-mode .map-overlay-heading,
+.app-shell.dark-mode .map-legend header b,
+.app-shell.dark-mode .map-legend-grid > div,
+.app-shell.dark-mode .map-filter-select > span,
+.app-shell.dark-mode .map-legend-list > div,
+.app-shell.dark-mode .geographic-summary > header b,
+.app-shell.dark-mode .geographic-summary > header > strong,
+.app-shell.dark-mode .purok-summary-item,
+.app-shell.dark-mode .purok-summary-item > b,
+.app-shell.dark-mode .household-summary-copy > strong,
+.app-shell.dark-mode .linked-record-heading h4,
+.app-shell.dark-mode .linked-record-heading h4 span,
+.app-shell.dark-mode .household-patient-name strong,
+.app-shell.dark-mode .no-linked-record strong,
+.app-shell.dark-mode .household-selection-empty > strong {
+  color: #dce4ed;
+}
+
+.app-shell.dark-mode .household-panel-header {
+  background: linear-gradient(115deg, #461724, #652533 65%, #7c303c);
+  border-color: #4f202d;
+}
+
+.app-shell.dark-mode .household-summary-copy > span {
+  color: #f0c7be;
+  background: #2f2329;
+}
+
+.app-shell.dark-mode .household-add-button {
+  background: #96323e;
+  border-color: #a53a45;
+  color: #fff;
+}
+
+.app-shell.dark-mode .household-add-button:hover {
+  background: #ab3c49;
+  border-color: #b84552;
+}
+
+.app-shell.dark-mode .household-patient-name {
+  color: #f0a1a1;
+}
+
+.app-shell.dark-mode .linked-record-heading button {
+  color: #f2a8a9;
+}
+
+.app-shell.dark-mode .linked-record-heading,
+.app-shell.dark-mode .household-record-detail,
+.app-shell.dark-mode .household-linked-callout {
+  border-color: #2c3948;
+}
+
+.app-shell.dark-mode .household-selection-empty,
+.app-shell.dark-mode .household-panel-state,
+.app-shell.dark-mode .household-record-detail,
+.app-shell.dark-mode .map-search-empty,
+.app-shell.dark-mode .purok-summary-empty {
+  color: #a4b0bf;
+}
+
+.app-shell.dark-mode .leaflet-tile-pane {
+  filter: brightness(.72) invert(.86) hue-rotate(180deg) saturate(.65) contrast(1.05);
+}
+
+.app-shell.dark-mode .leaflet-popup-content-wrapper,
+.app-shell.dark-mode .leaflet-popup-tip {
+  color: #e5ebf2;
+  background: #18212b;
+}
+
+.app-shell.dark-mode .leaflet-popup-content {
+  color: #e5ebf2;
+}
+
+.app-shell.dark-mode .map-household-popup {
+  color: #e5ebf2;
+  background: #18212b;
+  border-color: #354252;
+}
+
+.app-shell.dark-mode .map-household-popup h3,
+.app-shell.dark-mode .map-popup-patient strong,
+.app-shell.dark-mode .map-popup-record-details span,
+.app-shell.dark-mode .map-popup-maintenance,
+.app-shell.dark-mode .map-popup-section-title > span,
+.app-shell.dark-mode .map-popup-empty,
+.app-shell.dark-mode .map-popup-loading,
+.app-shell.dark-mode .map-popup-error {
+  color: #dce4ed;
+}
+
+.app-shell.dark-mode .map-popup-button {
+  color: #e5ebf2;
+  background: #263341;
+  border-color: #425164;
+}
+
+.app-shell.dark-mode .map-popup-error {
+  color: #ff9292;
+}
+
+.app-shell.dark-mode .map-page .leaflet-control-zoom a {
+  color: #dce4ed;
+  background: #1b2631;
+  border-color: #354252;
+}
+
+.app-shell.dark-mode .content-modal,
+.app-shell.dark-mode .user-modal,
+.app-shell.dark-mode .review-history-modal,
+.app-shell.dark-mode .ncd-editor,
+.app-shell.dark-mode .modal,
+.app-shell.dark-mode .modal-content {
+  color: #e5ebf2;
+  background: #18212b;
+  border-color: #354252;
+}
+
+.app-shell.dark-mode .name-fields legend,
+.app-shell.dark-mode .name-fields label {
+  color: #dce4ed;
+}
+
+.app-shell.dark-mode .library-card-meta,
+.app-shell.dark-mode .library-summary,
+.app-shell.dark-mode .library-body,
+.app-shell.dark-mode .library-card details summary {
+  color: #aeb9c7;
+}
+
+.app-shell.dark-mode input:not([type="checkbox"]):not([type="radio"]),
+.app-shell.dark-mode select,
+.app-shell.dark-mode textarea {
+  color: #e5ebf2;
+  background-color: #10171f;
+  border-color: #354252;
+}
+
+.app-shell.dark-mode input::placeholder,
+.app-shell.dark-mode textarea::placeholder {
+  color: #8492a2;
+}
+
+.app-shell.dark-mode .secondary-button,
+.app-shell.dark-mode .filter-button,
+.app-shell.dark-mode .sort-direction,
+.app-shell.dark-mode .user-filter-bar select,
+.app-shell.dark-mode .user-pagination select,
+.app-shell.dark-mode .row-actions button,
+.app-shell.dark-mode .user-pagination button {
+  color: #dce4ed;
+  background: #1b2631;
+  border-color: #354252;
+}
+
+.app-shell.dark-mode .secondary-button:hover,
+.app-shell.dark-mode .filter-button:hover,
+.app-shell.dark-mode .row-actions button:hover,
+.app-shell.dark-mode .user-pagination button:not(:disabled):hover {
+  color: #fff;
+  background: #293746;
+}
+
+.app-shell.dark-mode .ncd-table,
+.app-shell.dark-mode .user-table,
+.app-shell.dark-mode table {
+  color: #dce4ed;
+}
+
+.app-shell.dark-mode .ncd-table th,
+.app-shell.dark-mode .user-table th,
+.app-shell.dark-mode table th {
+  color: #b7c3d0;
+  background: #1b2631;
+  border-color: #2c3948;
+}
+
+.app-shell.dark-mode .ncd-table td,
+.app-shell.dark-mode .user-table td,
+.app-shell.dark-mode table td {
+  color: #dce4ed;
+  border-color: #2c3948;
+}
+
+.app-shell.dark-mode .ncd-table tbody tr:hover,
+.app-shell.dark-mode .user-table tbody tr:hover,
+.app-shell.dark-mode table tbody tr:hover {
+  background: #1b2631;
+}
+
+.app-shell.dark-mode .user-filter-bar,
+.app-shell.dark-mode .role-distribution,
+.app-shell.dark-mode .user-pagination,
+.app-shell.dark-mode .review-history-list li {
+  border-color: #2c3948;
+}
+
+.app-shell.dark-mode .distribution-item strong,
+.app-shell.dark-mode .managed-user-cell b,
+.app-shell.dark-mode .assigned-area-card dd {
+  color: #e5ebf2;
+}
+
+.app-shell.dark-mode .avatar-fallback,
+.app-shell.dark-mode .avatar-preview {
+  background: #34242b;
+}
+
+.app-shell.dark-mode .drawer-backdrop {
+  background: rgba(0, 0, 0, .66);
+}
+
+@media (max-width: 600px) {
+  .app-shell.dark-mode .notification-popover {
+    background: #18212b;
+  }
+}
+
+.app-shell.dark-mode button,
+.app-shell.dark-mode a,
+.app-shell.dark-mode [role="button"] {
+  color: #dce4ed;
+}
+
+.app-shell.dark-mode button > :not(svg),
+.app-shell.dark-mode a > :not(svg) {
+  color: inherit;
+}
+
+.app-shell.dark-mode button.primary-button {
+  color: #fff;
+  background: #a92f3a;
+  border-color: #a92f3a;
+}
+
+.app-shell.dark-mode .quick-actions button.bright {
+  color: #fff;
+  background: #a64c27;
+  border-color: #a64c27;
+}
+
+.app-shell.dark-mode button.text-button,
+.app-shell.dark-mode .form-row a,
+.app-shell.dark-mode a.back-link,
+.app-shell.dark-mode .map-filter-heading button,
+.app-shell.dark-mode .linked-record-heading button {
+  color: #ff9a91;
+}
+
+.app-shell.dark-mode .map-search-box button:hover {
+  color: #e5ebf2;
+  background: #293746;
+}
+
+.app-shell.dark-mode button.household-edit-button {
+  color: #e5ebf2;
+  background: #263341;
+  border-color: #425164;
+}
+
+.app-shell.dark-mode .household-linked-callout {
+  color: #ffb0b0;
+  background: #35252a;
+}
+
+.app-shell.dark-mode .household-linked-callout span {
+  color: #f0c2c4;
+}
+
+.app-shell.dark-mode .no-linked-record {
+  color: #e5ebf2;
+  background: #1b2631;
+  border-color: #354252;
+}
+
+.app-shell.dark-mode .no-linked-record strong {
+  color: #e5ebf2;
+}
+
+.app-shell.dark-mode .no-linked-record span,
+.app-shell.dark-mode .measure-hint button {
+  color: #a4b0bf;
+}
+
+.app-shell.dark-mode button.return-action {
+  color: #ffd27b;
+}
+
+.app-shell.dark-mode button.map-popup-button.primary {
+  color: #fff;
+  background: #a92f3a;
+  border-color: #a92f3a;
+}
+
+.app-shell.dark-mode .quick-actions button:not(.bright) {
+  color: #dce4ed;
+  background: #1b2631;
+  border-color: #354252;
+}
+
+.app-shell.dark-mode .map-filter-chip {
+  color: #dce4ed;
+  background: #1b2631;
+  border-color: #354252;
+}
+
+.app-shell.dark-mode .map-filter-chip.selected {
+  color: #ffaaa0;
+  background: #35252a;
+  border-color: #70404a;
+}
+
+.app-shell.dark-mode .map-status {
+  color: #dce4ed;
+  background: #18212b;
+  border-color: #354252;
+}
+
+.app-shell.dark-mode .map-search-empty {
+  color: #ffb0b0;
+  background: #3a2226;
+  border-color: #65333b;
+}
+
+.app-shell.dark-mode .household-panel-state {
+  color: #a4b0bf;
+  background: #1b2631;
+}
+
+.app-shell.dark-mode .household-panel-error {
+  color: #ffb0b0;
+  background: #3a2226;
+  border-color: #65333b;
+}
+
+.app-shell.dark-mode .map-popup-section-title > span,
+.app-shell.dark-mode .linked-record-heading h4 span {
+  color: #dce4ed;
+  background: #293746;
+}
+
+.app-shell.dark-mode .map-popup-empty,
+.app-shell.dark-mode .map-popup-loading {
+  color: #a4b0bf;
+  background: #1b2631;
+  border-color: #354252;
+}
+
+.app-shell.dark-mode .map-popup-error {
+  color: #ffb0b0;
+  background: #3a2226;
+  border-color: #65333b;
+}
+
+.app-shell.dark-mode .purok-summary-item > small {
+  color: #a4b0bf;
+}
+
+.app-shell.dark-mode .education-card,
+.app-shell.dark-mode .about-grid article,
+.app-shell.dark-mode .map-toolbar,
+.app-shell.dark-mode .map-popup-record {
+  color: #e5ebf2;
+  background: #151e28;
+  border-color: #2c3948;
+}
+
+.app-shell.dark-mode .education-hero {
+  background: linear-gradient(125deg, #34242b, #202a35 64%, #1a3030);
+}
+
+.app-shell.dark-mode .form-note {
+  color: #c1cad5;
+  background: #1b2631;
+}
+
+.app-shell.dark-mode .map-page,
+.app-shell.dark-mode .map-layout,
+.app-shell.dark-mode .map-canvas {
+  background-color: #0e141b;
+}
+
+.app-shell.dark-mode .leaflet-control-zoom a:hover,
+.app-shell.dark-mode .map-popup-button:hover,
+.app-shell.dark-mode .map-reset-button:hover:not(:disabled) {
+  color: #f0f4f8;
+  background: #293746;
+}
+
+.app-shell.dark-mode .map-household-popup .map-popup-disease,
+.app-shell.dark-mode .map-household-popup .household-disease-tag {
+  border-color: #465568;
+}
+
+.app-shell.dark-mode .map-popup-disease,
+.app-shell.dark-mode .household-disease-tag {
+  color: #dce4ed;
+  background: #293746;
+}
+
+.app-shell.dark-mode .map-popup-disease.hypertension,
+.app-shell.dark-mode .household-disease-tag.hypertension {
+  color: #ffb0b0;
+  background: #3a2226;
+}
+
+.app-shell.dark-mode .map-popup-disease.diabetes,
+.app-shell.dark-mode .household-disease-tag.diabetes {
+  color: #ffc17b;
+  background: #3a2a1e;
+}
+
+.app-shell.dark-mode .map-popup-disease.cardiovascular,
+.app-shell.dark-mode .household-disease-tag.cardiovascular {
+  color: #a9ceff;
+  background: #1f3145;
+}
+
+.app-shell.dark-mode .map-popup-disease.other,
+.app-shell.dark-mode .household-disease-tag.other {
+  color: #d8b3f1;
+  background: #30233c;
+}
+
+.app-shell.dark-mode .household-summary-icon,
+.app-shell.dark-mode .avatar,
+.app-shell.dark-mode .large-avatar,
+.app-shell.dark-mode .user-cell > span {
+  color: #ffb0a7;
+  background: #34242b;
+}
+
+.app-shell.dark-mode .household-summary-copy > span {
+  color: #a9ceff;
+  background: #1f3145;
+}
+
+.app-shell.dark-mode .household-selection-empty > div {
+  color: #ffb0b0;
+  background: #3a2226;
+}
+
+.app-shell.dark-mode .stat-icon,
+.app-shell.dark-mode .education-icon,
+.app-shell.dark-mode .health-summary-icon,
+.app-shell.dark-mode .user-stat-icon {
+  color: #ffb0a7;
+  background: #34242b;
+}
+
+.app-shell.dark-mode .stat-card.orange .stat-icon,
+.app-shell.dark-mode .education-card.orange .education-icon,
+.app-shell.dark-mode .health-summary-card.orange .health-summary-icon {
+  color: #ffb879;
+  background: #3a2a20;
+}
+
+.app-shell.dark-mode .stat-card.blue .stat-icon,
+.app-shell.dark-mode .education-card.blue .education-icon,
+.app-shell.dark-mode .health-summary-card.blue .health-summary-icon {
+  color: #a9ceff;
+  background: #1f3145;
+}
+
+.app-shell.dark-mode .stat-card.green .stat-icon,
+.app-shell.dark-mode .education-card.green .education-icon,
+.app-shell.dark-mode .health-summary-card.green .health-summary-icon {
+  color: #93e5ad;
+  background: #1e3528;
+}
+
+.app-shell.dark-mode .stat-card.yellow .stat-icon,
+.app-shell.dark-mode .education-card.yellow .education-icon,
+.app-shell.dark-mode .health-summary-card.yellow .health-summary-icon {
+  color: #f1ce6b;
+  background: #3e351c;
+}
+
+.app-shell.dark-mode .user-stat-icon.active-icon {
+  color: #93e5ad;
+  background: #1e3528;
+}
+
+.app-shell.dark-mode .user-stat-icon.pending-icon {
+  color: #ffd27b;
+  background: #3e351c;
+}
+
+.app-shell.dark-mode .user-stat-icon.inactive-icon {
+  color: #c1cad5;
+  background: #2c3540;
+}
+
+.app-shell.dark-mode .donut > div,
+.app-shell.dark-mode .health-donut > div {
+  color: #e5ebf2;
+  background: #151e28;
+}
+
+.app-shell.dark-mode .hbar > div {
+  background: #293746;
+}
+
+.app-shell.dark-mode .health-period {
+  color: #c1cad5;
+  background: #1b2631;
+  border-color: #354252;
+}
+
+.app-shell.dark-mode .risk-summary div {
+  color: #ffc17b;
+  background: #3a2a1e;
+}
+
+.app-shell.dark-mode .risk-summary div:nth-child(1),
+.app-shell.dark-mode .risk.high {
+  color: #ffb0b0;
+  background: #3a2226;
+}
+
+.app-shell.dark-mode .risk.moderate {
+  color: #ffc17b;
+  background: #3a2a1e;
+}
+
+.app-shell.dark-mode .risk.low,
+.app-shell.dark-mode .status,
+.app-shell.dark-mode .status-active {
+  color: #93e5ad;
+  background: #1e3528;
+}
+
+.app-shell.dark-mode .status.monitoring {
+  color: #ffd27b;
+  background: #3e351c;
+}
+
+.app-shell.dark-mode .review-status {
+  color: #ffd27b;
+  background: #3e351c;
+}
+
+.app-shell.dark-mode .review-status.verified {
+  color: #93e5ad;
+  background: #1e3528;
+}
+
+.app-shell.dark-mode .review-status.returned_for_correction {
+  color: #ffb0b0;
+  background: #3a2226;
+}
+
+.app-shell.dark-mode .review-status.archived,
+.app-shell.dark-mode .status-inactive {
+  color: #c1cad5;
+  background: #2c3540;
+}
+
+.app-shell.dark-mode .status-pending {
+  color: #ffd27b;
+  background: #3e351c;
+}
+
+.app-shell.dark-mode .role-administrator {
+  color: #ffb0b0;
+  background: #3a2226;
+}
+
+.app-shell.dark-mode .role-health_officer {
+  color: #a9ceff;
+  background: #1f3145;
+}
+
+.app-shell.dark-mode .role-barangay_nurse {
+  color: #93e5ad;
+  background: #1e3528;
+}
+
+.app-shell.dark-mode .role-barangay_health_worker {
+  color: #ffc17b;
+  background: #3a2a1e;
+}
+
+.app-shell.dark-mode .role-viewer {
+  color: #c1cad5;
+  background: #2c3540;
+}
+
+.app-shell.dark-mode .library-card-meta .draft-tag {
+  color: #ffd27b;
+}
+
+.app-shell.dark-mode .map-status span {
+  background: #67bd8e;
+}
+
+.app-shell.dark-mode .map-status span.status-error {
+  background: #ff9292;
+}
+
+.app-shell.dark-mode .ncd-filter-panel {
+  color: #e5ebf2;
+  background: #18212b;
+  border-color: #354252;
+}
+
+.app-shell.dark-mode .ncd-filter-panel label {
+  color: #c1cad5;
+}
+
+.app-shell.dark-mode .ncd-filter-count {
+  color: #ffb879;
+  background: #3a2a20;
+}
+
+.app-shell.dark-mode .ncd-sort-button svg {
+  color: #a4b0bf;
+}
+
+body {
+  min-width: 0;
+}

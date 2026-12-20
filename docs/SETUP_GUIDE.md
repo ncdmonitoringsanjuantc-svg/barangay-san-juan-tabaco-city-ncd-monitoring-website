@@ -106,9 +106,9 @@ The repository migrations create the application tables, access policies, privat
 
    This includes the grant allowing authenticated users to read profiles permitted by the existing row-level security policies. Do not grant profile access to `anon` or disable row-level security.
 
-   `--remote` tells the CLI to use the linked hosted Supabase project instead of a local database. Review the target project and pending migration names, then confirm only if they target the intended project. The expected files are `001_initial_schema.sql` through `005_profiles_authenticated_select.sql`. Do **not** run `supabase db reset` against a hosted project; a reset can delete data.
+   `--remote` tells the CLI to use the linked hosted Supabase project instead of a local database. Review the target project and pending migration names, then confirm only if they target the intended project. The expected files are `001_initial_schema.sql` through `019_public_health_education.sql`. Migration 011 converts legacy Health Officer, Barangay Health Worker, and Viewer accounts to inactive Barangay Nurse accounts for administrator review. Migrations 012 and 013 give active nurses access across all areas. Migration 014 establishes the shared map-linked NCD form and enables Realtime; migration 015 allows any positive household number while keeping unmatched records in NCD management and aggregate reports without showing them on the map; migration 016 provides the Dashboard with shared, role-authorized household and NCD aggregates. Migration 017 creates the NCD Information Center categories and article fields, transfers legacy health resources, seeds sourced education content, and configures role-based access and private article-image storage. Migration 018 creates the contact directory and private profile-photo bucket, exposes only approved published details, and disables client access to the legacy inquiry table without deleting existing submissions. Migration 019 enables public reads of published health education content and attached images only. These migrations do not delete existing household or NCD rows. Review these effects before applying them to an existing deployment. Do **not** run `supabase db reset` against a hosted project; a reset can delete data.
 
-5. In the Supabase Dashboard, open **Table Editor** and confirm that tables such as `profiles`, `user_roles`, `user_zone_assignments`, `activity_logs`, `households`, `ncd_records`, `ncd_patient_registry`, `geographic_areas`, and `household_map_points` exist.
+5. In the Supabase Dashboard, open **Table Editor** and confirm that tables such as `profiles`, `user_roles`, `user_zone_assignments`, `activity_logs`, `households`, `ncd_records`, `ncd_patient_registry`, `geographic_areas`, `household_map_points`, `health_articles`, `health_information_categories`, `contact_directory_people`, and `contact_directory_office` exist. In **Storage**, confirm that the private `ncd-information` and `contact-directory-photos` buckets exist. Nurses can read published, non-archived articles and approved contact details; only administrators can manage either content set and upload images.
 
 The new `ncd_patient_registry` table matches the workbook's person-level fields. No patient rows from the workbook are included in this migration:
 
@@ -122,7 +122,7 @@ The new `ncd_patient_registry` table matches the workbook's person-level fields.
 | MAINTENANCE | `maintenance` | Free-text maintenance medication |
 | Unlabeled column G | `household_no` | Household/house number; stored as text and may repeat for people in the same household |
 
-Each registry row represents one person. HPN and DM are stored independently, so a person may have either or both. The household number is not unique. The matching form is present in the NCD registry screen but is not yet connected to database reads or writes.
+Each legacy registry row represents one person. HPN and DM are stored independently, so a person may have either or both. The Submit NCD Record form now writes to `ncd_records`, which links directly to the exact existing map-point reference; it does not write to this legacy workbook table. Existing registry rows are not automatically copied or reconciled.
 
 These migration files are designed for this project's schema. If you are linking a project that already contains application tables or important data, stop and have a database administrator review the migration plan before pushing.
 
@@ -173,7 +173,7 @@ Inviting users from the Dashboard still works. This prevents an uninvited person
 4. Enter the administrator's email address and click **Invite user**.
 5. Ask the administrator to open the invitation and complete account setup.
 
-Email delivery on a new project may be rate-limited. If invitations do not arrive, check the project's Auth logs and configure an approved SMTP provider in the Authentication settings before inviting real users.
+The built-in email service is rate-limited; if the first administrator's invitation does not arrive, check the project's Auth logs. Regular staff accounts created from the administrator's User Management page do not rely on email.
 
 ### Bootstrap the first administrator
 
@@ -195,16 +195,16 @@ returning id, full_name, email, role, account_status, is_active;
 
 Confirm exactly one row is returned with `role = administrator`, `account_status = active`, and `is_active = true`. The first statement assigns the role in the canonical `user_roles` table; the database mirrors that role to `profiles.role`. Never update `profiles.role` directly.
 
-If an invitation opens the dashboard instead of account setup, use this checklist:
+If the first administrator's invitation opens the dashboard instead of account setup, use this checklist:
 
 1. The orange **Preview mode** banner appears at the top of the website, not in GitHub. If you do not see it, skip the banner check and still verify the repository secrets below. To open them, first go to the repository page on GitHub, click its **Settings** tab (on a narrow window it may be under **More**), then use the left menu **Secrets and variables > Actions**. The direct link is [Repository Actions secrets](https://github.com/ncdmonitoringsanjuantc-svg/barangay-san-juan-tabaco-city-ncd-monitoring-website/settings/secrets/actions). If the repository **Settings** tab or **Actions** secrets page is missing, your GitHub account likely lacks repository administration permission; ask a repository administrator to add or verify the secrets. Confirm these exact repository secrets exist and contain values for this Supabase project:
    - `VITE_SUPABASE_URL` — the project URL, such as `https://your-project-ref.supabase.co`
    - `VITE_SUPABASE_ANON_KEY` — the project's **publishable** key (not a secret or service-role key)
 2. Push the latest website code to `main`, or in GitHub open **Actions > Deploy to GitHub Pages > Run workflow**, select `main`, and start the workflow. Wait for both build and deploy to succeed, then hard-refresh the Pages site. The Preview mode banner should be gone. The banner in the screenshot means the deployed build is not connected to Supabase.
 3. In Supabase, verify **Authentication > URL Configuration** contains the Pages URL and the `/reset-password` URL from section 5. Save the settings.
-4. Open the invitation link again if it is still valid. The updated app routes Supabase invitation/recovery callbacks to the password form even when the link returns to the app's root. If the page reports `otp_expired`, that one-time link expired or was already used; do not keep reopening it. In **Authentication > Users**, check whether the user's email is confirmed. If confirmed, use **Forgot password?** on the app's sign-in page to set a password. If it is not confirmed, ask an active administrator to resend the invitation. Do not delete the user or attempt to set a password in SQL.
+4. Open the first administrator's invitation link again if it is still valid. The updated app routes Supabase invitation/recovery callbacks to the password form even when the link returns to the app's root. If the page reports `otp_expired`, that one-time link expired or was already used; do not keep reopening it. In **Authentication > Users**, check whether the email is confirmed. If confirmed, use **Forgot password?** on the app's sign-in page to set a password. Otherwise, ask the project owner to issue a fresh first-administrator invitation. Do not delete the user or attempt to set a password in SQL.
 
-Invitations sent by the administrator interface also need the latest `create-staff-account` Edge Function deployed (section 7); that function explicitly redirects to `/reset-password`. Dashboard-created invitations use the Supabase Site URL, so the app callback fix and allowed redirect URL are important. Do not enter a password in SQL or share it with an administrator.
+Staff accounts created later through User Management do not use invitations or email links. They use the administrator-provided password flow in section 7.
 
 Now sign in as the active administrator. Administrators do not need a geographic assignment to manage users or access the map.
 
@@ -216,13 +216,13 @@ From the repository root, deploy the administrator-only Edge Function:
 npx supabase functions deploy create-staff-account
 ```
 
-The Edge Function uses Supabase's server-side `SUPABASE_SERVICE_ROLE_KEY`; Supabase provides this to the deployed function. Do not add a service-role or secret key to `.env.local`, GitHub Actions, browser code, or a command line. The function verifies the caller's signed-in session and active administrator role before listing users, sending invitations, editing accounts, or handling access changes.
+The Edge Function uses Supabase's server-side `SUPABASE_SERVICE_ROLE_KEY`; Supabase provides this to the deployed function. Do not add a service-role or secret key to `.env.local`, GitHub Actions, browser code, or a command line. The function verifies the caller's signed-in session and active administrator role before listing users, creating Auth users, editing accounts, or handling access changes.
 
-Open the deployed or locally configured app and sign in as the active administrator. Use **Management > User Management > Add new user** to invite staff, assign one of the approved roles, and select geographic areas from the actual `geographic_areas` records in Supabase. The migration seeds the approved barangay area `san-juan`; no Purok zones are invented. A Barangay Health Worker must have at least one valid area assignment.
+Open the deployed or locally configured app and sign in as the active administrator. Use **Management > User Management > Add new user** to create a staff account without sending email. Enter a password with at least 12 characters twice and assign one of the two supported roles. Accounts are confirmed and active immediately. Supabase Auth receives the password through the Edge Function and does not store it in the application's profile or audit tables. Give the password to the staff member through a separate secure channel and advise them to change it after signing in. Geographic areas are still used to classify records, but nurses do not need assignments and can access every area.
 
-New staff accounts remain **Pending** until the invitation is accepted and an administrator activates them. Pending and inactive users cannot access protected modules. When an administrator deactivates an account, the database immediately blocks RLS access and the function revokes Auth sessions. All changes are recorded in **Management > Activity History**.
+Unconfirmed accounts can receive a resent invitation, but this does not activate them. Legacy accounts converted by migration 011 remain inactive until an administrator reviews their role and explicitly activates them. New accounts created in User Management are active immediately; inactive users cannot access protected modules. When an administrator deactivates an account, the database immediately blocks RLS access and the function revokes Auth sessions. All account changes are recorded in **Activity Log**.
 
-The Supabase default email provider may be rate-limited. If invitations or password resets do not arrive, inspect **Authentication > Logs** and configure an approved SMTP provider before inviting real users. The resend-invitation action reports Auth errors instead of claiming success when Supabase does not send the email.
+Creating accounts from User Management does not consume Auth email-send limits. The built-in email provider can still rate-limit first-administrator invitations and password-reset emails; inspect **Authentication > Logs** if those messages do not arrive.
 
 See Supabase's [Edge Function deployment guide](https://supabase.com/docs/guides/functions/deploy).
 
@@ -239,6 +239,7 @@ C:\Users\LENOVO\OneDrive\Desktop\barangay-san-juan-tabaco-city-ncd-monitoring-we
 ```
 
 Your copy may be in a different folder. Use its actual path. Do not copy `House_3.js` into `public`, commit it to Git, or upload it to a public hosting service.
+
 
 ### Run the importer with a temporary server key
 
@@ -268,9 +269,9 @@ Your copy may be in a different folder. Use its actual path. Do not copy `House_
 
 4. A successful import reports the number of protected points written. The supplied source contained 373 points; if your source is the same export, expect that count. The importer validates the source format, CRS, and duplicate references, and upserts in batches.
 5. In the Supabase Dashboard, use **Table Editor > household_map_points** to verify that rows were imported. Keep this table private.
-6. Sign in to the website as an active administrator and open the map. The map reads authorized points through `map_household_points`. Staff need the `san-juan` area assignment described above. Viewers do not receive exact point access.
+6. Sign in to the website as an active administrator or Barangay Nurse and open the map. The map reads private points through `map_household_points`; active nurses can see points across all areas.
 
-Map points link to registered households only when `households.reference_no` matches the importer's generated reference, such as `H-01`. The map displays linked disease categories only after authorized household and NCD records exist. The imported layer contains locations—not patient names or health records.
+Legacy household rows link to map points when `households.reference_no` matches the importer's generated reference, such as `H-01`. New NCD records link directly to a matching map point and the map displays their disease categories without creating placeholder household rows. Records whose household numbers do not have a map point remain in NCD management and aggregate reporting. The imported layer contains locations—not patient names or health records.
 
 For more on the public and private map layers, see [GIS Integration](./GIS_INTEGRATION.md).
 
@@ -308,20 +309,21 @@ If the repository's default branch is not `main`, update the branch in `.github/
 - In **Authentication > Users**, confirm the invited administrator exists.
 - In **SQL Editor**, confirm the administrator's profile has `role = administrator`, `account_status = active`, and `is_active = true`.
 - Sign in as administrator and confirm **User Management** shows live account counts and a real user list (not preview users).
-- Invite a test account, accept its invitation, set its password, activate it, and confirm the role and geographic assignments are visible in Supabase.
+- Create a test account in User Management, verify it is active and no invitation email is sent, and confirm the role is visible in Supabase. Sign in with the administrator-provided password, then change it.
 - Deactivate the test account and verify it cannot read protected records; reactivate it only when appropriate.
 - Sign in locally. A configured URL and key should remove preview mode; a successful sign-in verifies Auth, not every data screen.
 - If you imported QGIS points, confirm they are in `household_map_points`, then open the map while signed in as an authorized user.
+- As a Barangay Nurse, submit a test NCD record using a valid imported household number and confirm it appears in NCD Records and on the map. Verify the Dashboard updates without refreshing; use authorized test data only.
 - In GitHub **Actions**, confirm the latest deployment succeeded and the Pages site loads.
-- On the public map, confirm the boundary, roads, and attributed OpenStreetMap basemap appear. Do not expect exact household points to appear for a signed-out user or a viewer.
+- On the map, confirm the boundary, roads, and attributed OpenStreetMap basemap appear. Exact household points require an active administrator or Barangay Nurse account and the private QGIS point import.
 
 ## What is and is not connected yet
 
-The Supabase client, authentication foundation, database migrations, protected map-point query, QGIS import path, and administrator account-management module are present. The public map boundary and roads are static public GeoJSON; private household points are designed to come from Supabase.
+The Supabase client, role-based navigation and route guards, role-scoped dashboard aggregates, protected map-point query, QGIS import path, administrator account-management module, Supabase-backed NCD Information Center, date-filtered analytics, and map-linked NCD form are present. Household Management and Announcements have been removed from the app; their Supabase tables and data are retained. The public map boundary and roads are static public GeoJSON; private household points and NCD records come from Supabase.
 
-Setting up a project does **not** by itself connect every page. The new NCD patient registry schema and matching form are present, but the form is not yet connected to database reads or writes. Dashboard statistics, household CRUD, analytics, and content-management modules still include preview or static behavior and need their own Supabase service integration. Do not use preview values as real health statistics, and do not assume that a successful deployment means those modules are live.
+Setting up a project does **not** by itself connect every page. Ensure all migrations through `019_public_health_education.sql` have been applied and deploy the latest `create-staff-account` Edge Function. Public routes are `/`, `/about`, `/ncd-information`, and `/contact-support`; operational modules remain under authenticated `/app` routes. About, NCD Information, and Contact views are shared between the public site and the authenticated application. The NCD Information Center reads article and category content from Supabase; administrators manage drafts, publication, categories, and private article images, while Barangay Nurses have read-only access to published content. Migration 019 additionally permits anonymous reads of published articles, active categories, and images attached to published articles. The Contact & Health Support directory reads personnel and office details from Supabase; public access is limited to approved details, while `/app/contact-support` remains inside the authenticated shell. Directory management remains administrator-only. Enter only verified names, numbers, service areas, addresses, schedules, and map links. The NCD form accepts any positive household number; only numbers matching a private map point are shown on the map. Dashboard totals use the shared database RPC and update from Supabase Realtime changes. The legacy workbook registry is not automatically migrated. Do not assume that a successful deployment means every data source has been imported.
 
-The workbook's household number has not been reconciled with the QGIS map point references. The new registry therefore does not currently feed NCD categories to the map. Do not assume a household number identifies a particular map point until that mapping is reviewed.
+The NCD form looks up each household number in the private `household_map_points` table. It links matching records to the point; otherwise, it still saves the record for NCD management and aggregate reporting, without creating a map marker or placeholder household. Existing workbook registry rows remain separate and do not feed map categories unless they are deliberately reviewed and migrated.
 
 ## Common problems
 
@@ -332,8 +334,10 @@ The workbook's household number has not been reconciled with the QGIS map point 
 | Migration is missing or fails | Confirm the linked project is the intended new project and inspect the CLI's pending migration list. Do not reset a hosted database. Ask an administrator to review if the target already contains data. |
 | Login says permission denied for table `profiles` | Apply migration `005_profiles_authenticated_select.sql` with `npx supabase db push --remote`. It grants `SELECT` to authenticated users while keeping row-level security enabled. |
 | Invitation or password reset link fails | Check **Authentication > URL Configuration** for the exact local or Pages path, then resend the invitation/reset email. Check Auth logs and email/SMTP settings if no email arrives. |
-| Map has no private points | Check the import command result and `household_map_points` table. Sign in with an active staff/admin profile; assign staff to area code `san-juan`. Viewers cannot see private points. |
-| No disease category appears on a point | The QGIS reference must match `households.reference_no`, and the household must have authorized, active/monitoring NCD records. |
+| Public NCD Information Center is empty or images do not load | Confirm migrations `017_ncd_information_center.sql` and `019_public_health_education.sql` ran successfully. Check published rows in `health_articles`, active rows in `health_information_categories`, the private `ncd-information` bucket policies, and anonymous storage read policy for images attached to published articles. Drafts remain private. |
+| Contact directory is empty or photos do not load | Confirm migration `018_contact_directory.sql` ran successfully. Check the contact tables and private `contact-directory-photos` bucket. Only active and published personnel and published office details are visible to visitors; real details must be entered by an administrator. |
+| Map has no private points | Check the import command result and `household_map_points` table. Confirm the account is active and migrations through `016_dashboard_analytics_summary.sql` have been applied. Both active roles can view map points across all areas. |
+| No disease category appears on a point | The record's household number must match a `household_map_points.reference_no`, and the record must be available to the active map view. Unmatched household numbers remain in NCD Records and aggregate reports but do not appear on the map. |
 | GitHub Actions fails | Confirm the two secret names match exactly, the publishable key is used, Pages source is **GitHub Actions**, and the workflow branch matches the repository's default branch. |
 
 ## Security checklist
@@ -342,7 +346,7 @@ The workbook's household number has not been reconciled with the QGIS map point 
 - Keep server-only keys and database passwords out of browser code, Git, screenshots, chat, and GitHub Pages settings.
 - Never publish `House_3.js` or exact household coordinates in `public/`.
 - Do not commit the workbook or import its patient rows until authorized and the private import path is explicitly implemented and reviewed.
-- Invite only authorized staff; assign the least-privileged role and geographic area needed.
+- Create accounts only for authorized staff; share initial passwords separately and securely, and assign the least-privileged role needed.
 - Do not load real health information until the organization has approved the use and privacy controls.
 - Review RLS and access behavior before opening the application to users.
 

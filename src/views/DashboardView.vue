@@ -1,41 +1,324 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { Activity, ArrowUpRight, BarChart3, CalendarDays, HeartPulse, House, MapPinned, Users } from 'lucide-vue-next'
 import { useRouter } from 'vue-router'
-import { Activity, ArrowUpRight, Home, HeartPulse, MapPinOff, ShieldAlert, TrendingUp, Users } from 'lucide-vue-next'
+import { canAccessRolePath } from '../roleAccess'
+import { fetchHealthDashboardSummary, type HealthDashboardSummary } from '../services/healthDashboard'
+import { subscribeToHealthChanges } from '../services/healthRealtime'
+import { useAuthStore } from '../stores/auth'
+import './health-analytics.css'
 
+const auth = useAuthStore()
 const router = useRouter()
 const date = new Intl.DateTimeFormat('en-PH', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' }).format(new Date())
-const stats = [
-  { label: 'Registered households', value: '1,248', change: '+3.8%', icon: Home, tone: 'red' },
-  { label: 'Active households', value: '1,196', change: '+2.4%', icon: Users, tone: 'orange' },
-  { label: 'Recorded NCD cases', value: '684', change: '+5.1%', icon: HeartPulse, tone: 'yellow' },
-  { label: 'Hypertension', value: '412', change: '+4.2%', icon: Activity, tone: 'blue' },
-  { label: 'Diabetes', value: '189', change: '+2.7%', icon: TrendingUp, tone: 'green' },
-  { label: 'High-risk records', value: '73', change: '+1.9%', icon: ShieldAlert, tone: 'red' },
-]
-const bars = [42, 58, 48, 72, 64, 82, 76, 88, 68, 92, 84, 96]
-const diseaseData = [{ name: 'Hypertension', value: 412, color: '#C40C0C' }, { name: 'Diabetes', value: 189, color: '#FF6500' }, { name: 'Cardiac', value: 53, color: '#F6CE71' }, { name: 'Other', value: 30, color: '#737373' }]
-const activities = [
-  { title: 'Household profile updated', detail: 'Zone 3 · HH-02318', time: '12 min ago', tone: 'red' },
-  { title: 'NCD record registered', detail: 'Hypertension monitoring', time: '38 min ago', tone: 'orange' },
-  { title: 'Monthly report generated', detail: 'December health summary', time: '2 hr ago', tone: 'yellow' },
-]
-const pieBackground = computed(() => 'conic-gradient(#C40C0C 0 60%, #FF6500 60% 88%, #F6CE71 88% 96%, #737373 96% 100%)')
+const summary = ref<HealthDashboardSummary | null>(null)
+const loading = ref(true)
+const error = ref('')
+const roleTitles = {
+  administrator: 'Health Administrator',
+  barangay_nurse: 'Barangay Nurse',
+}
+const greeting = computed(() => roleTitles[auth.profile.role])
+const countText = (value: number | null) => value === null ? 'Suppressed' : value.toLocaleString()
+
+const categoryColors: Record<string, string> = {
+  Hypertension: '#a82b3a',
+  Diabetes: '#ef6a25',
+  Cardiovascular: '#bd9324',
+  'Other NCD': '#687385',
+}
+const highestCategory = computed(() => {
+  const categories = summary.value?.diseaseDistribution.filter(item => (item.value ?? 0) > 0) ?? []
+  if (!categories.length) return { label: 'No cases', count: 0 }
+  const count = Math.max(...categories.map(item => item.value ?? 0))
+  const labels = categories.filter(item => item.value === count).map(item => item.label)
+  return { label: labels.join(' / '), count }
+})
+const stats = computed(() => {
+  const data = summary.value
+  if (!data) return []
+  return [
+    { label: 'Total authorized households', value: data.registeredHouseholds, detail: 'Map points and unique household records', icon: House, tone: 'red', textValue: false },
+    { label: 'Total NCD records', value: data.totalNcdRecords, detail: 'All non-archived NCD records', icon: HeartPulse, tone: 'orange', textValue: false },
+    { label: 'Households with linked NCD records', value: data.householdsWithLinkedNcdRecords, detail: 'Distinct household references', icon: Users, tone: 'green', textValue: false },
+    { label: 'Highest NCD case category', value: highestCategory.value.label, detail: highestCategory.value.count ? `${countText(highestCategory.value.count)} records` : 'No NCD records recorded', icon: BarChart3, tone: 'yellow', textValue: true },
+  ]
+})
+
+const visibleActions = computed(() => [
+  { label: 'Explore map', path: '/app/health-map', icon: MapPinned },
+  ...(auth.profile.role === 'barangay_nurse'
+    ? [
+      { label: 'Add NCD record', path: '/app/ncd-records', icon: HeartPulse },
+    ]
+    : []),
+].filter(action => canAccessRolePath(auth.profile.role, action.path)))
+
+const percentage = (value: number | null, total: number) => total > 0 ? Math.round((value ?? 0) / total * 100) : 0
+const diseaseTotal = computed(() => summary.value?.diseaseDistribution.reduce((total, item) => total + (item.value ?? 0), 0) ?? 0)
+const ageTotal = computed(() => summary.value?.ageDistribution.reduce((total, item) => total + (item.value ?? 0), 0) ?? 0)
+const ageMaximum = computed(() => Math.max(1, ...(summary.value?.ageDistribution.map(item => item.value ?? 0) ?? [])))
+const purokTotal = computed(() => summary.value?.purokDistribution.reduce((total, item) => total + (item.value ?? 0), 0) ?? 0)
+const topPurok = computed(() => {
+  const values = summary.value?.purokDistribution ?? []
+  return values.reduce((highest, item) => (item.value ?? 0) > (highest?.value ?? 0) ? item : highest, null as (typeof values)[number] | null)
+})
+const highestPurokCount = computed(() => (topPurok.value?.value ?? 0) > 0 ? topPurok.value?.value ?? 0 : 0)
+const pieBackground = computed(() => {
+  const data = summary.value?.diseaseDistribution ?? []
+  if (!diseaseTotal.value)   return 'conic-gradient(var(--health-track) 0 100%)'
+  let position = 0
+  const segments = data.map(item => {
+    const start = position
+    position += (item.value ?? 0) / diseaseTotal.value * 100
+    return `${categoryColors[item.label] ?? '#687385'} ${start}% ${position}%`
+  })
+  if (position < 100) segments.push(`var(--health-track) ${position}% 100%`)
+  return `conic-gradient(${segments.join(', ')})`
+})
+const maintenanceMaximum = computed(() => Math.max(1, ...(summary.value?.maintenanceDistribution.map(item => item.value ?? 0) ?? [])))
+
+async function loadSummary() {
+  loading.value = true
+  error.value = ''
+  try {
+    summary.value = await fetchHealthDashboardSummary()
+  } catch (loadError) {
+    error.value = loadError instanceof Error ? loadError.message : 'Could not load authorized health statistics.'
+  } finally {
+    loading.value = false
+  }
+}
+
+let realtimeTimer = 0
+let unsubscribe: (() => void) | null = null
+onMounted(() => {
+  void loadSummary()
+  unsubscribe = subscribeToHealthChanges(() => {
+    window.clearTimeout(realtimeTimer)
+    realtimeTimer = window.setTimeout(loadSummary, 200)
+  })
+})
+onBeforeUnmount(() => {
+  window.clearTimeout(realtimeTimer)
+  unsubscribe?.()
+})
 </script>
 
 <template>
-  <div class="dashboard">
+  <div class="dashboard health-analytics">
     <section class="welcome-panel">
-      <div><p class="eyebrow">HEALTH OPERATIONS OVERVIEW</p><h2>Good day, Health Administrator</h2><p>{{ date }} · Barangay San Juan, Tabaco City</p></div>
-      <div class="quick-actions"><button @click="router.push('/health-map')"><MapPinOff :size="18" />Explore map</button><button @click="router.push('/households')"><Home :size="18" />Register household</button><button class="bright" @click="router.push('/ncd-records')"><HeartPulse :size="18" />Add NCD record</button></div>
+      <div class="dashboard-welcome-copy">
+        <p class="eyebrow">AUTHORIZED HEALTH OVERVIEW</p>
+        <h2>Welcome, {{ greeting }}</h2>
+        <p class="dashboard-welcome-meta">
+          <span><CalendarDays :size="15" />{{ date }}</span>
+          <span><MapPinned :size="15" />Barangay San Juan, Tabaco City</span>
+        </p>
+      </div>
+      <div v-if="visibleActions.length" class="dashboard-quick-area">
+        <span class="dashboard-quick-label">Quick access</span>
+        <div class="quick-actions">
+          <button v-for="action in visibleActions" :key="action.path" :class="{ bright: action.path === '/app/ncd-records' }" @click="router.push(action.path)">
+            <component :is="action.icon" :size="17" />{{ action.label }}
+          </button>
+        </div>
+      </div>
     </section>
-    <div class="stat-grid">
-      <article v-for="stat in stats" :key="stat.label" class="stat-card" :class="stat.tone"><div class="stat-icon"><component :is="stat.icon" :size="20" /></div><div class="stat-copy"><span>{{ stat.label }}</span><strong>{{ stat.value }}</strong></div><small><ArrowUpRight :size="13" />{{ stat.change }}</small></article>
-    </div>
-    <div class="dashboard-grid">
-      <article class="panel chart-panel"><div class="panel-head"><div><p class="eyebrow">MONITORING TREND</p><h3>Monthly case registrations</h3></div><button class="filter-button">2026⌄</button></div><div class="line-chart"><div v-for="(height, i) in bars" :key="i" class="line-bar" :style="{ height: height + '%' }"><span v-if="i === bars.length - 1"></span></div></div><div class="axis"><span>Jan</span><span>Mar</span><span>May</span><span>Jul</span><span>Sep</span><span>Nov</span><span>Dec</span></div></article>
-      <article class="panel"><div class="panel-head"><div><p class="eyebrow">CASE DISTRIBUTION</p><h3>NCD categories</h3></div></div><div class="donut-layout"><div class="donut" :style="{ background: pieBackground }"><div><strong>684</strong><small>total cases</small></div></div><div class="legend"><div v-for="item in diseaseData" :key="item.name"><span :style="{ background: item.color }"></span><p>{{ item.name }}<b>{{ item.value }}</b></p></div></div></div></article>
-      <article class="panel activity-panel"><div class="panel-head"><div><p class="eyebrow">RECENT ACTIVITY</p><h3>Latest updates</h3></div><button @click="router.push('/activity')" class="text-button">View all</button></div><div class="activity-list"><div v-for="item in activities" :key="item.title" class="activity-item"><span :class="item.tone"></span><div><b>{{ item.title }}</b><small>{{ item.detail }}</small></div><time>{{ item.time }}</time></div></div></article>
-    </div>
+
+    <p v-if="error" class="error-message dashboard-message" role="alert">{{ error }}</p>
+    <div v-else-if="loading" class="health-loading" role="status"><span></span>Loading authorized health insights…</div>
+    <template v-else-if="summary">
+      <section class="health-summary-grid" aria-label="Health overview statistics">
+        <article v-for="stat in stats" :key="stat.label" class="health-summary-card" :class="stat.tone">
+          <div class="health-summary-icon"><component :is="stat.icon" :size="20" /></div>
+          <div class="health-summary-content">
+            <span>{{ stat.label }}</span>
+            <strong :class="{ 'text-stat': stat.textValue }">
+              {{ stat.textValue ? stat.value : countText(typeof stat.value === 'number' ? stat.value : null) }}
+            </strong>
+            <small>{{ stat.detail }}</small>
+          </div>
+        </article>
+      </section>
+
+      <section class="health-panel geographic-panel">
+        <header class="health-panel-heading">
+          <div>
+            <p class="eyebrow">AUTHORIZED GEOGRAPHIC SUMMARY</p>
+            <h3>NCD records by Purok</h3>
+            <p>Case counts and share among records with a Purok value.</p>
+          </div>
+          <div v-if="highestPurokCount" class="health-highlight">
+            <span>Highest</span><strong>{{ topPurok?.label }}</strong><b>{{ countText(highestPurokCount) }} records</b>
+          </div>
+        </header>
+        <div class="health-bar-list" role="list" aria-label="NCD records per Purok">
+          <div
+            v-for="purok in summary.purokDistribution"
+            :key="purok.label"
+            class="health-bar-row"
+            :class="{ leader: highestPurokCount > 0 && purok.value === highestPurokCount }"
+            :title="`${purok.label}: ${countText(purok.value)} NCD records (${percentage(purok.value, purokTotal)}%)`"
+          >
+            <span class="health-bar-label">{{ purok.label }}</span>
+            <div class="health-bar-track"><span :style="{ width: `${percentage(purok.value, purokTotal)}%` }"></span></div>
+            <strong>{{ countText(purok.value) }}</strong>
+            <small>{{ percentage(purok.value, purokTotal) }}%</small>
+          </div>
+        </div>
+        <p v-if="!purokTotal" class="health-empty compact">No NCD records are available for this period.</p>
+      </section>
+
+      <section class="health-chart-grid">
+        <article class="health-panel">
+          <header class="health-panel-heading">
+            <div><p class="eyebrow">AGE PROFILE</p><h3>NCD records by age group</h3><p>Age is calculated from each patient's birthdate.</p></div>
+          </header>
+          <div v-if="ageTotal" class="age-column-chart" role="list" aria-label="NCD records by age group">
+            <div
+              v-for="group in summary.ageDistribution"
+              :key="group.label"
+              class="age-column"
+              role="listitem"
+              :aria-label="`${group.label}: ${countText(group.value)} NCD records, ${group.value === null ? 'share suppressed' : `${percentage(group.value, ageTotal)}% of records`}`"
+              :title="`${group.label}: ${countText(group.value)} records`"
+            >
+              <span class="age-column-value">{{ group.value === null ? '—' : countText(group.value) }}</span>
+              <div class="age-column-track" aria-hidden="true">
+                <span :class="{ unknown: group.label === 'Unknown', empty: !group.value }" :style="{ height: `${percentage(group.value, ageMaximum)}%` }"></span>
+              </div>
+              <span class="age-column-label">{{ group.label }}</span>
+              <span class="age-column-share">{{ group.value === null ? '—' : `${percentage(group.value, ageTotal)}%` }}</span>
+            </div>
+          </div>
+          <p v-else class="health-empty">No NCD records are available for age analysis.</p>
+        </article>
+
+        <article class="health-panel">
+          <header class="health-panel-heading">
+            <div><p class="eyebrow">CASE DISTRIBUTION</p><h3>NCD records by category</h3><p>Distribution of non-archived NCD records.</p></div>
+          </header>
+          <div v-if="diseaseTotal" class="health-donut-layout">
+            <div class="health-donut" :style="{ background: pieBackground }" role="img" :aria-label="`${countText(diseaseTotal)} NCD records by category`">
+              <div><strong>{{ countText(diseaseTotal) }}</strong><span>NCD records</span></div>
+            </div>
+            <div class="health-chart-legend">
+              <div v-for="category in summary.diseaseDistribution" :key="category.label" :title="`${category.label}: ${countText(category.value)} cases`">
+                <i :style="{ background: categoryColors[category.label] ?? '#687385' }"></i>
+                <span>{{ category.label }}</span>
+                <b>{{ countText(category.value) }}</b>
+                <small>{{ percentage(category.value, diseaseTotal) }}%</small>
+              </div>
+            </div>
+          </div>
+          <p v-else class="health-empty">No NCD records to display.</p>
+        </article>
+
+        <article class="health-panel">
+          <header class="health-panel-heading">
+            <div><p class="eyebrow">TREATMENT OVERVIEW</p><h3>Top common maintenance</h3><p>Equivalent entries are grouped without case differences.</p></div>
+          </header>
+          <ol v-if="summary.maintenanceDistribution.length" class="health-ranked-list">
+            <li v-for="(entry, index) in summary.maintenanceDistribution" :key="entry.label" :title="`${entry.label}: ${countText(entry.value)} records`">
+              <span class="health-rank">{{ String(index + 1).padStart(2, '0') }}</span>
+              <div class="health-rank-content"><b>{{ entry.label }}</b><span><i :style="{ width: `${(entry.value ?? 0) / maintenanceMaximum * 100}%` }"></i></span></div>
+              <strong>{{ countText(entry.value) }}</strong>
+            </li>
+          </ol>
+          <p v-else class="health-empty">No maintenance entries are available.</p>
+        </article>
+      </section>
+    </template>
+    <p v-else class="health-empty">Health statistics are currently unavailable.</p>
   </div>
 </template>
+
+<style scoped>
+.dashboard-message{margin:16px 0}
+.dashboard .welcome-panel{position:relative;display:flex;align-items:center;justify-content:space-between;gap:24px;min-height:148px;margin-bottom:20px;padding:25px 28px;overflow:hidden;border:1px solid #efdfd4;border-radius:18px;background:linear-gradient(115deg,#fff 0%,#fff8f3 58%,#fbf1e9 100%);box-shadow:0 10px 28px rgba(97,50,24,.07)}
+.dashboard .welcome-panel:before{position:absolute;inset:0 auto 0 0;width:5px;background:linear-gradient(180deg,#762c3b,#c46739);content:""}
+.dashboard-welcome-copy,.dashboard-quick-area{position:relative;z-index:1}
+.dashboard .welcome-panel .eyebrow{margin:0 0 7px;color:#a7441c;font-size:9px;font-weight:700;letter-spacing:1.2px}
+.dashboard .welcome-panel h2{margin:0;color:#1f3444;font-size:25px;font-weight:700;line-height:1.25}
+.dashboard-welcome-meta{display:flex;flex-wrap:wrap;gap:8px 18px;margin:12px 0 0!important;color:#647485!important;font-size:11px!important;line-height:1.5}
+.dashboard-welcome-meta span{display:inline-flex;align-items:center;gap:6px}
+.dashboard-welcome-meta svg{color:#a43b43}
+.dashboard-quick-area{display:grid;justify-items:end;gap:8px;max-width:48%}
+.dashboard-quick-label{color:#718191;font-size:9px;font-weight:700;letter-spacing:.8px;text-transform:uppercase}
+.dashboard .quick-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px}
+.dashboard .quick-actions button{height:39px;padding:0 12px;border:1px solid #e8dad0;border-radius:9px;background:#fff;color:#4f3d34;font-size:10px;font-weight:600;box-shadow:0 2px 6px rgba(75,41,24,.05);transition:transform .15s ease,background-color .15s ease,border-color .15s ease}
+.dashboard .quick-actions button:hover{transform:translateY(-1px);border-color:#dec8b8;background:#fdf7f3}
+.dashboard .quick-actions button.bright{border-color:#762c3b;background:#762c3b;color:#fff;box-shadow:0 4px 11px rgba(118,44,59,.2)}
+.dashboard .quick-actions button.bright:hover{border-color:#5e202e;background:#5e202e}
+.dashboard .health-summary-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:20px 0}
+.dashboard .health-summary-card{position:relative;min-height:148px;padding:18px 16px 16px;border-top:3px solid var(--dashboard-tone,#4b8d91);border-radius:18px;background:#fff;box-shadow:0 6px 20px rgba(31,53,70,.045);transition:transform .16s ease,box-shadow .16s ease}
+.dashboard .health-summary-card:hover{transform:translateY(-2px);box-shadow:0 10px 24px rgba(31,53,70,.09)}
+.dashboard .health-summary-card.red{--dashboard-tone:#b84b52;--dashboard-soft:#fbecee}
+.dashboard .health-summary-card.orange{--dashboard-tone:#c76a37;--dashboard-soft:#fff0e7}
+.dashboard .health-summary-card.blue{--dashboard-tone:#467fa7;--dashboard-soft:#eaf2fa}
+.dashboard .health-summary-card.green{--dashboard-tone:#348174;--dashboard-soft:#e8f4f1}
+.dashboard .health-summary-card.yellow{--dashboard-tone:#a88121;--dashboard-soft:#faf3df}
+.dashboard .health-summary-icon{background:var(--dashboard-soft);color:var(--dashboard-tone)}
+.dashboard .health-summary-content>span{color:#596b7b;font-size:10px}
+.dashboard .health-summary-content strong{color:#1f3444;font-size:25px;font-variant-numeric:tabular-nums}
+.dashboard .health-summary-content strong.text-stat{font-size:16px}
+.dashboard .health-summary-content small{color:#7b8996;font-size:9px}
+.dashboard .health-panel{padding:21px;border-color:#e1e9ed;border-radius:16px;background:#fff;box-shadow:0 7px 22px rgba(31,53,70,.045)}
+.dashboard .health-panel-heading{margin-bottom:18px}
+.dashboard .health-panel-heading .eyebrow{color:#718291}
+.dashboard .health-panel-heading h3{color:#203748;font-size:15px}
+.dashboard .health-panel-heading p:not(.eyebrow){color:#71808d}
+.dashboard .geographic-panel .health-bar-track>span{background:linear-gradient(90deg,#d07b55,#762c3b)}
+.dashboard .geographic-panel .health-bar-row.leader .health-bar-track>span{background:linear-gradient(90deg,#b85632,#5e202e)}
+.dashboard .health-highlight{border-color:#eddfd1;background:#fbf3eb;text-align:right}
+.dashboard .health-highlight span{color:#98613d}
+.dashboard .health-highlight strong{color:#7d3e1e}
+.dashboard .health-highlight b{color:#806957}
+.dashboard .health-ranked-list li{border-color:#e8edf0}
+.dashboard .health-rank{color:#82919e}
+.dashboard .health-bar-track,.dashboard .health-rank-content>span{background:#edf2f4}
+.dashboard .health-empty{color:#758492}
+@media(max-width:900px){.dashboard .welcome-panel{align-items:flex-start;flex-direction:column}.dashboard-quick-area{justify-items:start;max-width:none;width:100%}.dashboard .quick-actions{justify-content:flex-start}.dashboard .quick-actions button:not(.bright){display:inline-flex}}
+@media(max-width:1100px){.dashboard .health-summary-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.dashboard .welcome-panel{gap:18px;padding:22px 18px}.dashboard .welcome-panel h2{font-size:21px}.dashboard .health-panel{padding:16px}.dashboard .health-summary-grid{gap:10px}}
+@media(max-width:390px){.dashboard .health-summary-grid{grid-template-columns:1fr}}
+:global(.app-shell.dark-mode .dashboard .welcome-panel){border-color:#4a3b36;background:linear-gradient(115deg,#182533 0%,#262732 58%,#38272a 100%);box-shadow:0 10px 28px rgba(0,0,0,.18)}
+:global(.app-shell.dark-mode .dashboard .welcome-panel .eyebrow){color:#ffb875}
+:global(.app-shell.dark-mode .dashboard .welcome-panel h2){color:#eef4f8}
+:global(.app-shell.dark-mode .dashboard-welcome-meta){color:#b3c2cf!important}
+:global(.app-shell.dark-mode .dashboard-welcome-meta svg){color:#f1a06e}
+:global(.app-shell.dark-mode .dashboard-quick-label){color:#a7bac8}
+:global(.app-shell.dark-mode .dashboard .quick-actions button){border-color:#3a5265;background:#24384a;color:#dce7ef;box-shadow:none}
+:global(.app-shell.dark-mode .dashboard .quick-actions button:hover){border-color:#557286;background:#2c455a}
+:global(.app-shell.dark-mode .dashboard .quick-actions button.bright){border-color:#a53a45;background:#96323e;color:#fff}
+:global(.app-shell.dark-mode .dashboard .quick-actions button.bright:hover){border-color:#b84552;background:#ab3c49}
+:global(.app-shell.dark-mode .dashboard .health-summary-card){border-color:#2c3948;border-top-color:var(--dashboard-tone);background:#151e28;box-shadow:0 6px 20px rgba(0,0,0,.15)}
+:global(.app-shell.dark-mode .dashboard .health-summary-card.red){--dashboard-tone:#ff9698;--dashboard-soft:#3a2226}
+:global(.app-shell.dark-mode .dashboard .health-summary-card.orange){--dashboard-tone:#ffb879;--dashboard-soft:#3a2a20}
+:global(.app-shell.dark-mode .dashboard .health-summary-card.blue){--dashboard-tone:#a9ceff;--dashboard-soft:#1f3145}
+:global(.app-shell.dark-mode .dashboard .health-summary-card.green){--dashboard-tone:#93e5ad;--dashboard-soft:#1e3528}
+:global(.app-shell.dark-mode .dashboard .health-summary-card.yellow){--dashboard-tone:#f1ce6b;--dashboard-soft:#3e351c}
+:global(.app-shell.dark-mode .dashboard .health-summary-content>span){color:#b7c5d2}
+:global(.app-shell.dark-mode .dashboard .health-summary-content strong){color:#eef3f8}
+:global(.app-shell.dark-mode .dashboard .health-summary-content small){color:#a4b0bf}
+:global(.app-shell.dark-mode .dashboard .health-panel){border-color:#2c3948;background:#151e28;box-shadow:0 7px 22px rgba(0,0,0,.16)}
+:global(.app-shell.dark-mode .dashboard .health-panel-heading .eyebrow){color:#9cafc4}
+:global(.app-shell.dark-mode .dashboard .health-panel-heading h3){color:#e5ebf2}
+:global(.app-shell.dark-mode .dashboard .health-panel-heading p:not(.eyebrow)){color:#a4b0bf}
+:global(.app-shell.dark-mode .dashboard .health-highlight){border-color:#674a37;background:#34281f}
+:global(.app-shell.dark-mode .dashboard .health-highlight span){color:#ffc17b}
+:global(.app-shell.dark-mode .dashboard .health-highlight strong){color:#ffe0bb}
+:global(.app-shell.dark-mode .dashboard .health-highlight b){color:#e5c4a4}
+:global(.app-shell.dark-mode .dashboard .health-bar-label),
+:global(.app-shell.dark-mode .dashboard .health-bar-row>strong),
+:global(.app-shell.dark-mode .dashboard .health-chart-legend span),
+:global(.app-shell.dark-mode .dashboard .health-chart-legend b),
+:global(.app-shell.dark-mode .dashboard .health-rank-content>b),
+:global(.app-shell.dark-mode .dashboard .health-ranked-list li>strong){color:#dce4ed}
+:global(.app-shell.dark-mode .dashboard .health-bar-track),
+:global(.app-shell.dark-mode .dashboard .health-rank-content>span){background:#293746}
+:global(.app-shell.dark-mode .dashboard .health-ranked-list li){border-color:#2c3948}
+:global(.app-shell.dark-mode .dashboard .health-empty){color:#a4b0bf}
+:global(.app-shell.dark-mode .dashboard .health-donut>div){background:#151e28}
+</style>

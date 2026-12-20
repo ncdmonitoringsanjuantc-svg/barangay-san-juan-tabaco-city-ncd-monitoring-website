@@ -1,25 +1,23 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import {
-  Ban, Check, ChevronLeft, ChevronRight, KeyRound, MapPin, Pencil, Plus, RefreshCw,
+  Ban, Check, ChevronLeft, ChevronRight, KeyRound, Pencil, Plus, RefreshCw,
   Search, Send, UserRound, Users, X,
 } from 'lucide-vue-next'
+import { useAuthStore } from '../stores/auth'
 import {
-  createManagedUser, listGeographicAreas, listManagedUsers, removeUserAvatar,
-  resendUserInvitation, sendUserPasswordReset, systemRoles, updateManagedUser,
+  changeManagedUserPassword, createManagedUser, listManagedUsers, removeUserAvatar,
+  resendUserInvitation, systemRoles, updateManagedUser,
   uploadUserAvatar,
-  type AccountStatus, type GeographicArea, type ManagedUser, type SystemRole, type UserListResult,
+  type AccountStatus, type ManagedUser, type SystemRole, type UserListResult,
 } from '../services/adminUsers'
 
+const auth = useAuthStore()
 const roleLabels: Record<SystemRole, string> = {
   administrator: 'Administrator',
-  health_officer: 'Health Officer',
   barangay_nurse: 'Barangay Nurse',
-  barangay_health_worker: 'Barangay Health Worker',
-  viewer: 'Viewer',
 }
 const statusLabels: Record<AccountStatus, string> = { pending: 'Pending', active: 'Active', inactive: 'Inactive' }
-const areas = ref<GeographicArea[]>([])
 const result = ref<UserListResult | null>(null)
 const users = computed(() => result.value?.users ?? [])
 const loading = ref(false)
@@ -28,7 +26,6 @@ const notice = ref('')
 const search = ref('')
 const roleFilter = ref('all')
 const statusFilter = ref('all')
-const areaFilter = ref('all')
 const sort = ref('name')
 const direction = ref<'asc' | 'desc'>('asc')
 const page = ref(1)
@@ -40,30 +37,26 @@ const photo = ref<File | null>(null)
 const photoPreview = ref('')
 const photoInput = ref<HTMLInputElement | null>(null)
 const actionUserId = ref('')
+const passwordModalUser = ref<ManagedUser | null>(null)
+const changingPassword = ref(false)
+const passwordError = ref('')
+const passwordForm = reactive({ newPassword: '', confirmPassword: '' })
 
 const form = reactive({
   fullName: '',
   email: '',
+  password: '',
+  confirmPassword: '',
   phone: '',
   department: '',
   position: '',
-  role: 'barangay_health_worker' as SystemRole,
-  accountStatus: 'pending' as AccountStatus,
-  areaIds: [] as number[],
+  role: 'barangay_nurse' as SystemRole,
+  accountStatus: 'active' as AccountStatus,
 })
 
 const pageCount = computed(() => Math.max(1, Math.ceil((result.value?.total ?? 0) / pageSize.value)))
 const stats = computed(() => result.value?.stats ?? null)
-const canAssignAreas = computed(() => ['barangay_health_worker', 'barangay_nurse'].includes(form.role))
 const roleOptions = systemRoles.map(role => ({ value: role, label: roleLabels[role] }))
-
-async function loadAreas() {
-  try {
-    areas.value = await listGeographicAreas()
-  } catch (error) {
-    loadError.value = error instanceof Error ? error.message : 'Could not load approved geographic zones.'
-  }
-}
 
 async function loadUsers() {
   loading.value = true
@@ -75,7 +68,6 @@ async function loadUsers() {
       search: search.value,
       role: roleFilter.value,
       status: statusFilter.value,
-      areaId: areaFilter.value,
       sort: sort.value,
       direction: direction.value,
     })
@@ -88,19 +80,13 @@ async function loadUsers() {
 }
 
 let searchTimer: ReturnType<typeof setTimeout> | undefined
-watch([search, roleFilter, statusFilter, areaFilter, sort, direction, pageSize], () => {
+watch([search, roleFilter, statusFilter, sort, direction, pageSize], () => {
   page.value = 1
   clearTimeout(searchTimer)
   searchTimer = setTimeout(() => { void loadUsers() }, 250)
 })
 watch(page, () => { void loadUsers() })
-watch(() => form.role, role => {
-  if (!['barangay_health_worker', 'barangay_nurse'].includes(role)) form.areaIds = []
-})
-onMounted(() => {
-  void loadAreas()
-  void loadUsers()
-})
+onMounted(() => { void loadUsers() })
 onBeforeUnmount(() => {
   clearTimeout(searchTimer)
   if (photoPreview.value.startsWith('blob:')) URL.revokeObjectURL(photoPreview.value)
@@ -112,7 +98,7 @@ function initials(name: string) {
 
 function openCreate() {
   editing.value = null
-  Object.assign(form, { fullName: '', email: '', phone: '', department: '', position: '', role: 'barangay_health_worker', accountStatus: 'pending', areaIds: [] })
+  Object.assign(form, { fullName: '', email: '', password: '', confirmPassword: '', phone: '', department: '', position: '', role: 'barangay_nurse', accountStatus: 'active' })
   photo.value = null
   photoPreview.value = ''
   modalOpen.value = true
@@ -120,6 +106,8 @@ function openCreate() {
 
 function openEdit(user: ManagedUser) {
   editing.value = user
+  form.password = ''
+  form.confirmPassword = ''
   Object.assign(form, {
     fullName: user.full_name,
     email: user.email ?? '',
@@ -128,7 +116,6 @@ function openEdit(user: ManagedUser) {
     position: user.position ?? '',
     role: user.role,
     accountStatus: user.account_status,
-    areaIds: ['barangay_health_worker', 'barangay_nurse'].includes(user.role) ? user.areas.map(area => area.id) : [],
   })
   photo.value = null
   photoPreview.value = user.avatar_url ?? ''
@@ -144,13 +131,17 @@ function choosePhoto(event: Event) {
 
 function closeModal() {
   if (photoPreview.value.startsWith('blob:')) URL.revokeObjectURL(photoPreview.value)
+  form.password = ''
+  form.confirmPassword = ''
   modalOpen.value = false
 }
 
 function validateForm() {
   if (!form.fullName.trim()) return 'Enter the staff member’s full name.'
   if (!editing.value && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) return 'Enter a valid email address.'
-  if (form.role === 'barangay_health_worker' && form.accountStatus !== 'inactive' && form.areaIds.length === 0) return 'Assign at least one approved geographic zone to this Barangay Health Worker.'
+  if (!editing.value && Array.from(form.password).length < 12) return 'Set an initial password with at least 12 characters.'
+  if (!editing.value && new TextEncoder().encode(form.password).length > 72) return 'The initial password must be no more than 72 bytes.'
+  if (!editing.value && form.password !== form.confirmPassword) return 'The passwords do not match.'
   if (photo.value && (!['image/jpeg', 'image/png', 'image/webp'].includes(photo.value.type) || photo.value.size > 2 * 1024 * 1024)) return 'Choose a JPEG, PNG, or WebP image no larger than 2 MB.'
   return ''
 }
@@ -174,7 +165,6 @@ async function saveUser() {
           position: form.position.trim(),
           role: form.role,
           accountStatus: form.accountStatus,
-          areaIds: form.areaIds,
           avatarPath: uploadedPath ?? previousAvatarPath,
         })
       } catch (error) {
@@ -200,12 +190,12 @@ async function saveUser() {
       const created = await createManagedUser({
         fullName: form.fullName.trim(),
         email: form.email.trim(),
+        password: form.password,
         phone: form.phone.trim(),
         department: form.department.trim(),
         position: form.position.trim(),
         role: form.role,
-        accountStatus: 'pending',
-        areaIds: form.areaIds,
+        accountStatus: 'active',
       })
       notice.value = created.message
       if (photo.value) {
@@ -218,8 +208,7 @@ async function saveUser() {
             department: form.department.trim(),
             position: form.position.trim(),
             role: form.role,
-            accountStatus: 'pending',
-            areaIds: form.areaIds,
+            accountStatus: 'active',
             avatarPath: uploadedPath,
           })
         } catch (error) {
@@ -231,7 +220,7 @@ async function saveUser() {
               detail += ` Image cleanup also failed: ${cleanupError instanceof Error ? cleanupError.message : 'unknown error'}`
             }
           }
-          notice.value += ` The invitation was sent, but the profile picture could not be saved: ${detail}`
+          notice.value += ` The account was created, but the profile picture could not be saved: ${detail}`
         }
       }
     }
@@ -240,6 +229,8 @@ async function saveUser() {
   } catch (error) {
     loadError.value = error instanceof Error ? error.message : 'Could not save this account.'
   } finally {
+    form.password = ''
+    form.confirmPassword = ''
     saving.value = false
   }
 }
@@ -249,12 +240,58 @@ async function refresh() {
   await loadUsers()
 }
 
-async function accountAction(user: ManagedUser, action: 'activate' | 'deactivate' | 'resend' | 'reset') {
+function openPasswordChange(user: ManagedUser) {
+  if (user.id === auth.userId) return
+  passwordError.value = ''
+  passwordForm.newPassword = ''
+  passwordForm.confirmPassword = ''
+  passwordModalUser.value = user
+}
+
+function closePasswordChange() {
+  if (changingPassword.value) return
+  passwordModalUser.value = null
+  passwordForm.newPassword = ''
+  passwordForm.confirmPassword = ''
+  passwordError.value = ''
+}
+
+async function submitPasswordChange() {
+  passwordError.value = ''
+  const password = passwordForm.newPassword
+  if (Array.from(password).length < 12) {
+    passwordError.value = 'Use a password with at least 12 characters.'
+    return
+  }
+  if (new TextEncoder().encode(password).length > 72) {
+    passwordError.value = 'The password must be no more than 72 bytes.'
+    return
+  }
+  if (password !== passwordForm.confirmPassword) {
+    passwordError.value = 'The passwords do not match.'
+    return
+  }
+  const user = passwordModalUser.value
+  if (!user) return
+  changingPassword.value = true
+  try {
+    const result = await changeManagedUserPassword(user.id, password, passwordForm.confirmPassword)
+    notice.value = result.message
+    passwordModalUser.value = null
+    passwordForm.newPassword = ''
+    passwordForm.confirmPassword = ''
+  } catch (error) {
+    passwordError.value = error instanceof Error ? error.message : 'Could not change this user’s password.'
+  } finally {
+    changingPassword.value = false
+  }
+}
+
+async function accountAction(user: ManagedUser, action: 'activate' | 'deactivate' | 'resend') {
   const messages = {
-    activate: `Activate ${user.full_name}? This grants access according to their assigned role and geographic zones.`,
+    activate: `Activate ${user.full_name}? Barangay Nurses will have access across all geographic areas.`,
     deactivate: `Deactivate ${user.full_name}? Their access will be blocked and active sessions will be revoked.`,
     resend: `Resend the account setup invitation to ${user.email}?`,
-    reset: `Send a password reset email to ${user.email}?`,
   }
   if (!window.confirm(messages[action])) return
   actionUserId.value = user.id
@@ -270,15 +307,11 @@ async function accountAction(user: ManagedUser, action: 'activate' | 'deactivate
         position: user.position ?? '',
         role: user.role,
         accountStatus: action === 'activate' ? 'active' : 'inactive',
-        areaIds: user.areas.map(area => area.id),
         avatarPath: user.avatar_path,
       })
       notice.value = `${user.full_name} is now ${action === 'activate' ? 'active' : 'inactive'}.`
     } else if (action === 'resend') {
       const result = await resendUserInvitation(user.id)
-      notice.value = result.message
-    } else {
-      const result = await sendUserPasswordReset(user.id)
       notice.value = result.message
     }
     await loadUsers()
@@ -305,7 +338,7 @@ function roleClass(role: SystemRole) {
       <div>
         <p class="eyebrow">SYSTEM ADMINISTRATION</p>
         <h2>User management</h2>
-        <p class="muted user-subtitle">Create staff invitations and manage roles, access, and geographic assignments.</p>
+        <p class="muted user-subtitle">Create staff accounts and manage roles and account access.</p>
       </div>
       <div class="user-heading-actions">
         <button class="secondary-button" :disabled="loading" @click="refresh"><RefreshCw :size="16" />Refresh</button>
@@ -334,10 +367,6 @@ function roleClass(role: SystemRole) {
           <option value="all">All statuses</option>
           <option v-for="(label, value) in statusLabels" :key="value" :value="value">{{ label }}</option>
         </select>
-        <select v-model="areaFilter" aria-label="Filter by geographic zone">
-          <option value="all">All geographic zones</option>
-          <option v-for="area in areas" :key="area.id" :value="String(area.id)">{{ area.name }}</option>
-        </select>
         <select v-model="sort" aria-label="Sort users">
           <option value="name">Sort: name</option>
           <option value="role">Sort: role</option>
@@ -358,12 +387,12 @@ function roleClass(role: SystemRole) {
       <div v-else-if="!users.length" class="user-empty">
         <UserRound :size="28" />
         <strong>No users found</strong>
-        <span>{{ search || roleFilter !== 'all' || statusFilter !== 'all' || areaFilter !== 'all' ? 'Try adjusting your search or filters.' : 'Invited staff accounts will appear here after they are created.' }}</span>
+        <span>{{ search || roleFilter !== 'all' || statusFilter !== 'all' ? 'Try adjusting your search or filters.' : 'Staff accounts will appear here after they are created.' }}</span>
       </div>
       <div v-else class="table-wrap">
         <table class="user-table">
           <thead><tr>
-            <th>User</th><th>Contact / Department</th><th>Role</th><th>Geographic zones</th><th>Status</th><th>Created</th><th>Last sign-in</th><th>Actions</th>
+            <th>User</th><th>Contact / Department</th><th>Role</th><th>Data access</th><th>Status</th><th>Created</th><th>Last sign-in</th><th>Actions</th>
           </tr></thead>
           <tbody>
             <tr v-for="user in users" :key="user.id">
@@ -374,14 +403,14 @@ function roleClass(role: SystemRole) {
               </div></td>
               <td><span>{{ user.phone || '—' }}</span><small class="cell-subtext">{{ [user.position, user.department].filter(Boolean).join(' · ') || '—' }}</small></td>
               <td><span class="role-badge" :class="roleClass(user.role)">{{ roleLabels[user.role] }}</span></td>
-              <td><span v-if="user.areas.length" class="zone-list"><span v-for="area in user.areas" :key="area.id"><MapPin :size="12" />{{ area.name }}</span></span><span v-else>—</span></td>
-              <td><span class="account-status" :class="`status-${user.account_status}`">{{ statusLabels[user.account_status] }}</span><small v-if="user.account_status === 'pending'" class="cell-subtext">{{ user.invitation_status === 'pending' ? 'Setup not completed' : 'Awaiting activation' }}</small></td>
+              <td>{{ user.role === 'barangay_nurse' ? 'All geographic areas' : 'System-wide administration' }}</td>
+              <td><span class="account-status" :class="`status-${user.account_status}`">{{ statusLabels[user.account_status] }}</span><small v-if="user.invitation_status === 'pending'" class="cell-subtext">Email confirmation pending</small><small v-else-if="user.account_status === 'pending'" class="cell-subtext">Awaiting activation</small></td>
               <td>{{ formattedDate(user.created_at) }}</td>
               <td>{{ formattedDate(user.last_sign_in_at) }}</td>
               <td><div class="row-actions">
                 <button title="Edit account" aria-label="Edit account" :disabled="actionUserId === user.id" @click="openEdit(user)"><Pencil :size="15" /></button>
-                <button v-if="user.account_status === 'pending' && user.invitation_status === 'pending'" title="Resend invitation" aria-label="Resend invitation" :disabled="actionUserId === user.id" @click="accountAction(user, 'resend')"><Send :size="15" /></button>
-                <button v-if="user.account_status !== 'pending'" title="Send password reset" aria-label="Send password reset" :disabled="actionUserId === user.id" @click="accountAction(user, 'reset')"><KeyRound :size="15" /></button>
+                <button v-if="user.invitation_status === 'pending'" title="Resend invitation" aria-label="Resend invitation" :disabled="actionUserId === user.id" @click="accountAction(user, 'resend')"><Send :size="15" /></button>
+                <button v-if="user.id !== auth.userId" title="Change password" aria-label="Change password" :disabled="actionUserId === user.id" @click="openPasswordChange(user)"><KeyRound :size="15" /></button>
                 <button v-if="user.account_status !== 'active' && user.invitation_status === 'accepted'" title="Activate account" aria-label="Activate account" :disabled="actionUserId === user.id" @click="accountAction(user, 'activate')"><Check :size="15" /></button>
                 <button v-else title="Deactivate account" aria-label="Deactivate account" :disabled="actionUserId === user.id" @click="accountAction(user, 'deactivate')"><Ban :size="15" /></button>
               </div></td>
@@ -402,7 +431,7 @@ function roleClass(role: SystemRole) {
     <div v-if="modalOpen" class="modal-backdrop" @click.self="closeModal">
       <section class="modal user-modal" role="dialog" aria-modal="true" :aria-labelledby="editing ? 'edit-user-heading' : 'new-user-heading'">
         <div class="modal-head">
-          <div><p class="eyebrow">{{ editing ? 'ACCOUNT DETAILS' : 'STAFF INVITATION' }}</p><h3 :id="editing ? 'edit-user-heading' : 'new-user-heading'">{{ editing ? 'Manage user' : 'Add new user' }}</h3></div>
+          <div><p class="eyebrow">{{ editing ? 'ACCOUNT DETAILS' : 'STAFF ACCOUNT' }}</p><h3 :id="editing ? 'edit-user-heading' : 'new-user-heading'">{{ editing ? 'Manage user' : 'Add new user' }}</h3></div>
           <button aria-label="Close dialog" :disabled="saving" @click="closeModal"><X :size="20" /></button>
         </div>
         <form @submit.prevent="saveUser">
@@ -410,6 +439,8 @@ function roleClass(role: SystemRole) {
           <div class="form-grid">
             <label>Full name<input v-model="form.fullName" required maxlength="120" autocomplete="name"></label>
             <label>Email address<input v-model="form.email" type="email" required maxlength="254" :readonly="Boolean(editing)" autocomplete="email"></label>
+            <label v-if="!editing">Initial password<input v-model="form.password" type="text" required minlength="12" maxlength="128" autocomplete="new-password"><small>At least 12 characters. Share it with the staff member through a separate secure channel.</small></label>
+            <label v-if="!editing">Confirm password<input v-model="form.confirmPassword" type="text" required minlength="12" maxlength="128" autocomplete="new-password"></label>
             <label>Contact number<input v-model="form.phone" type="tel" maxlength="40" autocomplete="tel"></label>
             <label>Department<input v-model="form.department" maxlength="120"></label>
             <label>Position<input v-model="form.position" maxlength="120"></label>
@@ -427,19 +458,41 @@ function roleClass(role: SystemRole) {
                 <option v-if="editing.account_status !== 'pending' || editing.invitation_status === 'accepted'" value="active">Active</option>
                 <option v-if="editing.account_status !== 'pending' || editing.invitation_status === 'accepted'" value="inactive">Inactive</option>
               </select>
-              <input v-else value="Pending invitation" readonly>
-              <small v-if="!editing">The account can be activated after the user completes setup.</small>
+              <input v-else value="Active after creation" readonly>
+              <small v-if="!editing">No email invitation is sent. The account is created as active.</small>
             </label>
-            <label v-if="canAssignAreas" class="full">Geographic zone assignments
-              <select v-model="form.areaIds" multiple :size="Math.min(Math.max(areas.length, 2), 4)" :required="form.role === 'barangay_health_worker' && form.accountStatus !== 'inactive'">
-                <option v-for="area in areas" :key="area.id" :value="area.id">{{ area.name }} ({{ area.code }})</option>
-              </select>
-              <small>{{ areas.length ? (form.role === 'barangay_health_worker' && form.accountStatus !== 'inactive' ? 'Select at least one approved zone. Multiple zones are allowed.' : 'Optional; choose approved areas for this role.') : 'No approved geographic areas are currently available in Supabase.' }}</small>
-            </label>
-            <p v-if="!canAssignAreas" class="form-note full">{{ form.role === 'health_officer' ? 'Health Officers receive community-wide monitoring permissions.' : form.role === 'administrator' ? 'Administrators receive system administration permissions.' : 'Viewers receive read-only access to approved information.' }}</p>
+            <p class="form-note full">{{ form.role === 'barangay_nurse' ? 'Barangay Nurses can access household and health records across all geographic areas. No area assignments are required.' : 'Administrators receive system-wide access management permissions.' }}</p>
           </div>
           <p v-if="loadError" class="error-message" role="alert">{{ loadError }}</p>
-          <div class="modal-actions"><button type="button" class="secondary-button" :disabled="saving" @click="closeModal">Cancel</button><button type="submit" class="primary-button" :disabled="saving">{{ saving ? 'Saving…' : editing ? 'Save changes' : 'Send invitation' }}</button></div>
+          <p v-if="!editing" class="form-note full">The password is sent securely to Supabase Auth and is never saved in profile or audit tables. Share it with the user outside this app, and encourage them to change it after signing in.</p>
+          <div class="modal-actions"><button type="button" class="secondary-button" :disabled="saving" @click="closeModal">Cancel</button><button type="submit" class="primary-button" :disabled="saving">{{ saving ? 'Saving…' : editing ? 'Save changes' : 'Create account' }}</button></div>
+        </form>
+      </section>
+    </div>
+
+    <div v-if="passwordModalUser" class="modal-backdrop" @click.self="closePasswordChange">
+      <section class="modal user-modal password-change-modal" role="dialog" aria-modal="true" aria-labelledby="change-password-heading">
+        <div class="modal-head">
+          <div><p class="eyebrow">ADMINISTRATOR ACTION</p><h3 id="change-password-heading">Change password</h3></div>
+          <button aria-label="Close dialog" :disabled="changingPassword" @click="closePasswordChange"><X :size="20" /></button>
+        </div>
+        <p class="password-change-user">Set a new sign-in password for <b>{{ passwordModalUser.full_name }}</b>.</p>
+        <form class="password-change-form" @submit.prevent="submitPasswordChange">
+          <label>New password
+            <input v-model="passwordForm.newPassword" type="text" required minlength="12" maxlength="128" autocomplete="new-password" :disabled="changingPassword" aria-label="New password, shown as text">
+            <small>At least 12 characters and no more than 72 bytes.</small>
+          </label>
+          <label>Confirm new password
+            <input v-model="passwordForm.confirmPassword" type="text" required minlength="12" maxlength="128" autocomplete="new-password" :disabled="changingPassword" aria-label="Confirm new password, shown as text">
+          </label>
+          <p class="password-change-note">The password value is sent directly to Supabase Authentication and is never emailed or recorded in activity logs. Share it with the user through a secure channel.</p>
+          <p v-if="passwordError" class="error-message" role="alert">{{ passwordError }}</p>
+          <div class="modal-actions">
+            <button type="button" class="secondary-button" :disabled="changingPassword" @click="closePasswordChange">Cancel</button>
+            <button type="submit" class="primary-button" :disabled="changingPassword">
+              <KeyRound v-if="!changingPassword" :size="15" />{{ changingPassword ? 'Changing…' : 'Change password' }}
+            </button>
+          </div>
         </form>
       </section>
     </div>
@@ -447,3 +500,21 @@ function roleClass(role: SystemRole) {
 </template>
 
 <style src="./user-management.css"></style>
+<style scoped>
+.password-change-user{margin:0 0 16px;color:#66717a;font-size:12px;line-height:1.55}
+.password-change-user b{color:#383238}
+.password-change-form{display:grid;gap:12px}
+.password-change-form label{display:grid;gap:6px;color:#51484b;font-size:11px;font-weight:600}
+.password-change-form input{width:100%;min-height:40px;padding:8px 10px;border:1px solid #ded7d4;border-radius:8px;background:#fff;color:#332c2e;font:inherit}
+.password-change-form input:focus{border-color:#8b3542;outline:3px solid rgba(139,53,66,.12)}
+.password-change-form input:disabled{opacity:.6}
+.password-change-form small{color:#7d858b;font-size:9px;font-weight:400}
+.password-change-note{margin:0;padding:10px;border-radius:8px;background:#f8f3ec;color:#756858;font-size:9px;line-height:1.6}
+.password-change-form .error-message{margin:0}
+:global(.app-shell.dark-mode) .password-change-user{color:#a8b5c2}
+:global(.app-shell.dark-mode) .password-change-user b{color:#eef2f7}
+:global(.app-shell.dark-mode) .password-change-form label{color:#d8dfe5}
+:global(.app-shell.dark-mode) .password-change-form input{border-color:#435363;background:#202e3a;color:#e3eaf0}
+:global(.app-shell.dark-mode) .password-change-form input:focus{border-color:#d08088}
+:global(.app-shell.dark-mode) .password-change-note{background:#2c2a24;color:#c5bca9}
+</style>

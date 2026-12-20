@@ -1,6 +1,6 @@
 import { createClient, type SupabaseClient } from 'https://esm.sh/@supabase/supabase-js@2'
 
-const roles = ['administrator', 'health_officer', 'barangay_nurse', 'barangay_health_worker', 'viewer'] as const
+const roles = ['administrator', 'barangay_nurse'] as const
 const statuses = ['pending', 'active', 'inactive'] as const
 type AppRole = typeof roles[number]
 type AccountStatus = typeof statuses[number]
@@ -66,16 +66,6 @@ function parseStatus(value: unknown): AccountStatus {
   return value as AccountStatus
 }
 
-function parseAreaIds(value: unknown): number[] {
-  if (value === undefined || value === null) return []
-  if (!Array.isArray(value) || value.length > 100) throw new HttpError(400, 'Geographic zone assignments are invalid.')
-  const ids = value.map((id) => Number(id))
-  if (ids.some((id) => !Number.isSafeInteger(id) || id < 1)) {
-    throw new HttpError(400, 'Geographic zone assignments are invalid.')
-  }
-  return [...new Set(ids)]
-}
-
 function getRedirectUrl(origin: string | null): string {
   const safeOrigin = origin && allowedOrigins.has(origin) ? origin : 'https://ncdmonitoringsanjuantc-svg.github.io'
   return `${safeOrigin}${appPath}/reset-password`
@@ -98,14 +88,13 @@ async function assertAdmin(admin: SupabaseClient, actorId: string): Promise<void
   }
 }
 
-async function validateAreas(admin: SupabaseClient, role: AppRole, status: AccountStatus, ids: number[]): Promise<void> {
-  if (role === 'barangay_health_worker' && status !== 'inactive' && ids.length === 0) {
-    throw new HttpError(400, 'Assign at least one approved geographic zone to a Barangay Health Worker.')
-  }
-  if (!ids.length) return
-  const { data, error } = await admin.from('geographic_areas').select('id').in('id', ids)
-  checkError(error, 'Could not validate geographic zones')
-  if ((data?.length ?? 0) !== ids.length) throw new HttpError(400, 'One or more selected geographic zones are not valid.')
+async function roleAreaIds(admin: SupabaseClient, role: AppRole): Promise<number[]> {
+  if (role === 'administrator') return []
+  const { data, error } = await admin.from('geographic_areas').select('id').order('id')
+  checkError(error, 'Could not load geographic areas')
+  const ids = (data ?? []).map((area) => area.id)
+  if (!ids.length) throw new HttpError(500, 'No geographic areas are configured for all-area nurse access.')
+  return ids
 }
 
 async function audit(
@@ -138,18 +127,6 @@ async function listUsers(admin: SupabaseClient, body: Record<string, unknown>, a
   const roleFilter = body.role && body.role !== 'all' ? parseRole(body.role) : null
   const statusFilter = body.status && body.status !== 'all' ? parseStatus(body.status) : null
   const search = typeof body.search === 'string' ? body.search.trim().slice(0, 100).replace(/[\\%_"]/g, '\\$&') : ''
-  let areaUserIds: string[] | null = null
-
-  if (body.areaId && body.areaId !== 'all') {
-    const areaId = Number(body.areaId)
-    if (!Number.isSafeInteger(areaId) || areaId < 1) throw new HttpError(400, 'Select a valid geographic zone.')
-    const { data: area, error: areaError } = await admin.from('geographic_areas').select('id').eq('id', areaId).maybeSingle()
-    checkError(areaError, 'Could not validate geographic zone')
-    if (!area) throw new HttpError(400, 'The selected geographic zone does not exist.')
-    const { data, error } = await admin.from('user_zone_assignments').select('user_id').eq('area_id', areaId)
-    checkError(error, 'Could not load zone assignments')
-    areaUserIds = [...new Set((data ?? []).map((assignment) => assignment.user_id as string))]
-  }
 
   const start = (page - 1) * pageSize
   let query = admin.from('profiles')
@@ -159,32 +136,11 @@ async function listUsers(admin: SupabaseClient, body: Record<string, unknown>, a
   if (roleFilter) query = query.eq('role', roleFilter)
   if (statusFilter) query = query.eq('account_status', statusFilter)
   if (search) query = query.or(`full_name.ilike."%${search}%",email.ilike."%${search}%"`)
-  if (areaUserIds) {
-    if (!areaUserIds.length) return { users: [], total: 0, page, pageSize, stats: await getStats(admin, actorId) }
-    query = query.in('id', areaUserIds)
-  }
 
   const { data, error, count } = await query
   checkError(error, 'Could not load user records')
   const users = data ?? []
-  const userIds = users.map((user) => user.id)
-  const [assignmentResult, authResults] = await Promise.all([
-    userIds.length
-      ? admin.from('user_zone_assignments')
-        .select('user_id,area_id,geographic_areas(id,name,code)')
-        .in('user_id', userIds)
-      : Promise.resolve({ data: [], error: null }),
-    Promise.all(users.map((user) => admin.auth.admin.getUserById(user.id))),
-  ])
-  checkError(assignmentResult.error, 'Could not load user geographic assignments')
-  const assignments = assignmentResult.data ?? []
-  const byUser = new Map<string, Array<{ id: number; name: string; code: string }>>()
-  for (const assignment of assignments as Array<{ user_id: string; geographic_areas: { id: number; name: string; code: string } | null }>) {
-    if (!assignment.geographic_areas) continue
-    const current = byUser.get(assignment.user_id) ?? []
-    current.push(assignment.geographic_areas)
-    byUser.set(assignment.user_id, current)
-  }
+  const authResults = await Promise.all(users.map((user) => admin.auth.admin.getUserById(user.id)))
 
   const detailedUsers = await Promise.all(users.map(async (user, index) => {
     const authResult = authResults[index]
@@ -203,7 +159,6 @@ async function listUsers(admin: SupabaseClient, body: Record<string, unknown>, a
       ...user,
       avatar_path: user.avatar_url,
       avatar_url: avatarUrl,
-      areas: byUser.get(user.id) ?? [],
       last_sign_in_at: authUser.last_sign_in_at ?? null,
       invitation_status: authUser.email_confirmed_at ? 'accepted' : 'pending',
       email_confirmed_at: authUser.email_confirmed_at ?? null,
@@ -260,49 +215,56 @@ Deno.serve(async (request) => {
     const redirectTo = getRedirectUrl(origin)
 
     if (action === 'list') return response(await listUsers(admin, body, actorId), 200, origin)
-    if (action === 'areas') {
-      const { data, error } = await admin.from('geographic_areas').select('id,name,code').order('name')
-      checkError(error, 'Could not load approved geographic zones')
-      return response({ areas: data ?? [] }, 200, origin)
-    }
     if (action === 'create') {
       const fullName = requireString(body.fullName, 'Full name', 120)
       const email = requireString(body.email, 'Email address', 254).toLowerCase()
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new HttpError(400, 'Enter a valid email address.')
+      const password = body.password
+      if (typeof password !== 'string' || Array.from(password).length < 12 || new TextEncoder().encode(password).length > 72) {
+        throw new HttpError(400, 'The initial password must be at least 12 characters and no more than 72 bytes.')
+      }
       const role = parseRole(body.role)
-      const areaIds = parseAreaIds(body.areaIds)
-      await validateAreas(admin, role, 'pending', areaIds)
+      const areaIds = await roleAreaIds(admin, role)
       const emailPattern = email.replace(/[\\%_]/g, '\\$&')
       const profileCheck = await admin.from('profiles').select('id').ilike('email', emailPattern).maybeSingle()
       checkError(profileCheck.error, 'Could not check whether the email address is already registered')
       if (profileCheck.data) throw new HttpError(409, 'An account already exists for this email address.')
 
-      const { data: invited, error: inviteError } = await admin.auth.admin.inviteUserByEmail(email, {
-        data: { full_name: fullName },
-        redirectTo,
+      const { data: created, error: createError } = await admin.auth.admin.createUser({
+        email,
+        password,
+        email_confirm: true,
+        user_metadata: { full_name: fullName },
       })
-      if (inviteError) throw new HttpError(400, `Invitation could not be sent: ${inviteError.message}`)
-      if (!invited.user) throw new HttpError(500, 'Supabase did not return the invited user account.')
+      if (createError) throw new HttpError(400, `Account could not be created: ${createError.message}`)
+      if (!created.user) throw new HttpError(500, 'Supabase did not return the created user account.')
 
       const { error: saveError } = await admin.rpc('admin_apply_user_record', {
         p_actor_id: actorId,
-        p_target_user_id: invited.user.id,
+        p_target_user_id: created.user.id,
         p_full_name: fullName,
         p_phone: optionalString(body.phone, 'Contact number', 40),
         p_department: optionalString(body.department, 'Department', 120),
         p_position: optionalString(body.position, 'Position', 120),
         p_avatar_url: null,
         p_role: role,
-        p_account_status: 'pending',
+        p_account_status: 'active',
         p_area_ids: areaIds,
-        p_is_invitation: true,
+        p_is_invitation: false,
       })
       if (saveError) {
-        const { error: cleanupError } = await admin.auth.admin.deleteUser(invited.user.id)
+        const { error: cleanupError } = await admin.auth.admin.deleteUser(created.user.id)
         const cleanup = cleanupError ? ` Cleanup also failed: ${cleanupError.message}` : ' The incomplete account was removed.'
-        throw new HttpError(500, `The invitation was sent but profile setup failed: ${saveError.message}.${cleanup}`)
+        throw new HttpError(500, `Account profile setup failed: ${saveError.message}.${cleanup}`)
       }
-      return response({ userId: invited.user.id, message: 'Invitation sent. The account will remain pending until setup is complete.' }, 201, origin)
+      try {
+        await audit(admin, actorId, created.user.id, 'account_created', `Created and activated a staff account with role ${role}; no invitation email was sent.`)
+        await audit(admin, actorId, created.user.id, 'role_assigned', `Assigned initial system role ${role}.`)
+      } catch (error) {
+        const detail = error instanceof Error ? error.message : 'unknown audit error'
+        throw new HttpError(500, `The account was created, but its audit record could not be confirmed. Refresh the user list and do not retry account creation. ${detail}`)
+      }
+      return response({ userId: created.user.id, message: 'Account created and activated. No email was sent; share the password with the user through a secure channel.' }, 201, origin)
     }
 
     if (action === 'update') {
@@ -310,8 +272,7 @@ Deno.serve(async (request) => {
       const fullName = requireString(body.fullName, 'Full name', 120)
       const role = parseRole(body.role)
       const status = parseStatus(body.accountStatus)
-      const areaIds = parseAreaIds(body.areaIds)
-      await validateAreas(admin, role, status, areaIds)
+      const areaIds = await roleAreaIds(admin, role)
 
       const { data: current, error: currentError } = await admin
         .from('profiles')
@@ -374,7 +335,30 @@ Deno.serve(async (request) => {
       return response({ message: 'Account changes saved.' }, 200, origin)
     }
 
-    if (action === 'resend_invitation' || action === 'password_reset') {
+    if (action === 'change_password') {
+      const targetId = requireUuid(body.userId, 'User ID')
+      if (targetId === actorId) throw new HttpError(400, 'Use this action to change another user’s password.')
+      const password = body.password
+      const confirmPassword = body.confirmPassword
+      if (typeof password !== 'string' || Array.from(password).length < 12 || new TextEncoder().encode(password).length > 72) {
+        throw new HttpError(400, 'The password must be at least 12 characters and no more than 72 bytes.')
+      }
+      if (typeof confirmPassword !== 'string' || password !== confirmPassword) {
+        throw new HttpError(400, 'The passwords do not match.')
+      }
+      const { data: target, error: targetError } = await admin.from('profiles')
+        .select('id')
+        .eq('id', targetId)
+        .maybeSingle()
+      checkError(targetError, 'Could not load the target account')
+      if (!target) throw new HttpError(404, 'The target account was not found.')
+      const { error: updateError } = await admin.auth.admin.updateUserById(targetId, { password })
+      if (updateError) throw new HttpError(400, `The password could not be changed: ${updateError.message}`)
+      await audit(admin, actorId, targetId, 'password_changed_by_admin', 'Administrator changed this account password.')
+      return response({ message: 'Password changed. Share it with the user through a secure channel.' }, 200, origin)
+    }
+
+    if (action === 'resend_invitation') {
       const targetId = requireUuid(body.userId, 'User ID')
       const { data: target, error: targetError } = await admin.from('profiles')
         .select('id,email,account_status')
@@ -386,8 +370,8 @@ Deno.serve(async (request) => {
       if (authError || !authData.user) throw new HttpError(500, 'Could not verify the target account in Supabase Authentication.')
 
       if (action === 'resend_invitation') {
-        if (target.account_status !== 'pending' || authData.user.email_confirmed_at) {
-          throw new HttpError(400, 'Only users with a pending, incomplete invitation can receive a new invitation.')
+        if (authData.user.email_confirmed_at) {
+          throw new HttpError(400, 'Only users who have not confirmed their email can receive a new invitation.')
         }
         const { error } = await publicClient.auth.resend({
           type: 'signup',
@@ -398,14 +382,6 @@ Deno.serve(async (request) => {
         await audit(admin, actorId, targetId, 'invitation_resent', 'Resent the account setup email.')
         return response({ message: 'A new account setup email was sent.' }, 200, origin)
       }
-
-      if (!authData.user.email_confirmed_at) {
-        throw new HttpError(400, 'Password setup is available after the user accepts the account invitation.')
-      }
-      const { error } = await publicClient.auth.resetPasswordForEmail(target.email, { redirectTo })
-      if (error) throw new HttpError(400, `Password reset email could not be sent: ${error.message}`)
-      await audit(admin, actorId, targetId, 'password_reset_requested', 'Sent an administrator-initiated password reset email.')
-      return response({ message: 'A password reset email was sent.' }, 200, origin)
     }
 
     throw new HttpError(400, 'Choose a supported account management action.')

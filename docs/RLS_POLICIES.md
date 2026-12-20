@@ -1,16 +1,20 @@
 # RLS Policies
 
-Row Level Security is enabled for application tables exposed through Supabase.
+Migrations `011_two_role_access_control.sql`, `013_nurses_all_area_access.sql`, `014_map_linked_ncd_records.sql`, and `015_unmapped_household_ncd_records.sql` make the supported roles exactly `administrator` and `barangay_nurse`. `current_role()` returns a role only for an active profile with `account_status = 'active'`; pending and inactive accounts have no protected-data access. Migration `016_dashboard_analytics_summary.sql` extends the existing role-checked summary RPC and does not change role enforcement.
 
-- `current_role()` returns a role only for an active profile with `account_status = 'active'`.
-- Administrators and Health Officers have community-wide health-area access. Nurses and Barangay Health Workers use `user_zone_assignments`; viewers do not gain access to private household or NCD records.
-- `user_roles` and `user_zone_assignments` are readable only by the assigned user or an active administrator. Authenticated browser clients cannot insert, update, or delete either table.
-- Account-management writes run through the `create-staff-account` Edge Function. It verifies the caller's signed-in user and checks the user's active administrator status in the database on every request.
-- `admin_apply_user_record` performs profile, role, zone, status, and audit changes transactionally. It rejects invalid geographic IDs, BHW accounts without a zone, self role/status/zone changes, and removal or demotion of the last active administrator.
-- Deactivated and pending profiles are rejected by authorization helpers immediately. The Edge Function also bans Auth sessions on deactivation and removes the ban on authorized reactivation.
-- `activity_logs` can be read by administrators (or the user who created an event); authenticated clients cannot insert, update, or delete audit entries.
-- Profile-picture objects are stored in the private `avatars` bucket; authenticated upload/removal is administrator-only.
-- Public content is limited to published records. Private map points remain protected by role and area checks.
-- `SUPABASE_SERVICE_ROLE_KEY` must remain in the Edge Function environment and must never be exposed to the Vue application, browser environment variables, or GitHub Pages.
+- Administrators have read-only access to household, NCD, registry, and private map-point data. They can manage accounts, review the Activity Log, and create, update, publish, and delete announcements, health articles, and health resources.
+- Barangay Nurses can read and manage household and NCD records across all geographic areas. They cannot manage users or change roles, but can review the read-only Activity Log. Permanent deletion of health records is not granted; archive and restore are status changes.
+- `user_roles` determines the active system role. Historical `user_zone_assignments` rows are not used to restrict nurses' data access. Browser clients cannot directly change roles.
+- No geographic assignment is required for an active Barangay Nurse. Administrators retain read-only access to household and NCD data. Self role/status changes and removal or demotion of the last active administrator are rejected.
+- Migration `020_activity_log_access_and_queries.sql` allows active Administrators and Barangay Nurses to read filtered, paginated Activity Log data through a role-checked RPC. Direct table reads and browser-client inserts, updates, and deletes are revoked. Activity records remain append-only; authentication events, health-record changes, and account-management events are written by restricted functions and database triggers.
+- Content is readable by active staff only when published, except administrators can also read drafts. RLS restricts content mutations to administrators.
+- Contact directory records may be read anonymously or by authenticated users only when a person is active and published or office details are published. Administrators can manage records; Barangay Nurses have read-only access. Profile-photo storage follows the same published-record visibility, with upload and private-draft access limited to administrators.
+- Migration `019_public_health_education.sql` allows anonymous reads of published, non-archived health articles, active information categories, and images attached to published articles. Anonymous users cannot read drafts or mutate health content; administrators retain management access and Barangay Nurses remain read-only.
+- Public routes share the same About, NCD Information, and Contact views as the authenticated application. Only published education and contact-directory data are available publicly; household records, patient details, private map points, and analytics remain behind authenticated role policies.
+- Migration `018_contact_directory.sql` revokes browser-client access to the legacy `contact_inquiries` table and removes its anonymous insert policy. Existing inquiry records are retained; the contact directory does not accept or manage submissions.
+- Private map points require an active administrator or Barangay Nurse account. Nurses can see household pins and associated health data across all areas. The public map contains only boundary and road layers.
+- New NCD records may use any positive household number. A database trigger links a record to a map point only when the formatted reference exactly matches; unmatched records remain available to authorized staff and in dashboard aggregates, but have no map marker. A unique index prevents duplicate person/disease records for one household number. Administrators remain read-only for NCD rows.
+- Migration 014 adds `ncd_records`, `households`, and `household_map_points` to the `supabase_realtime` publication. Realtime subscriptions use the same RLS-protected tables as the application queries.
+- The `create-staff-account` Edge Function checks the caller's signed-in user and active administrator status for account-management operations. Its service-role key remains server-side and must never be exposed to the Vue application, browser environment variables, or GitHub Pages.
 
 Frontend route guards and hidden navigation improve the interface but are not the security boundary. Database RLS and server-side authorization remain required.

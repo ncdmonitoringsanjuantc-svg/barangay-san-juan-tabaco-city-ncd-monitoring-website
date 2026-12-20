@@ -2,20 +2,11 @@ import { supabase } from './supabase'
 
 export const systemRoles = [
   'administrator',
-  'health_officer',
   'barangay_nurse',
-  'barangay_health_worker',
-  'viewer',
 ] as const
 
 export type SystemRole = typeof systemRoles[number]
 export type AccountStatus = 'pending' | 'active' | 'inactive'
-
-export interface GeographicArea {
-  id: number
-  name: string
-  code: string
-}
 
 export interface ManagedUser {
   id: string
@@ -32,7 +23,6 @@ export interface ManagedUser {
   last_sign_in_at: string | null
   invitation_status: 'accepted' | 'pending'
   email_confirmed_at: string | null
-  areas: GeographicArea[]
 }
 
 export interface UserStats {
@@ -56,7 +46,6 @@ export interface UserListFilters {
   search: string
   role: string
   status: string
-  areaId: string
   sort: string
   direction: 'asc' | 'desc'
 }
@@ -70,8 +59,11 @@ export interface UserRecordInput {
   position: string
   role: SystemRole
   accountStatus?: AccountStatus
-  areaIds: number[]
   avatarPath?: string | null
+}
+
+export interface CreateManagedUserInput extends UserRecordInput {
+  password: string
 }
 
 async function invoke<T>(payload: Record<string, unknown>): Promise<T> {
@@ -90,6 +82,9 @@ async function invoke<T>(payload: Record<string, unknown>): Promise<T> {
         if (responseText) message = responseText
       }
     }
+    if (payload.action === 'change_password' && message === 'Choose a supported account management action.') {
+      message = 'The Supabase account-management function is outdated. Deploy the latest create-staff-account Edge Function, then try again.'
+    }
     throw new Error(message || 'The account management request failed.')
   }
   if (!data || typeof data !== 'object') throw new Error('The server returned an invalid response.')
@@ -100,12 +95,7 @@ export function listManagedUsers(filters: UserListFilters) {
   return invoke<UserListResult>({ action: 'list', ...filters })
 }
 
-export async function listGeographicAreas() {
-  const result = await invoke<{ areas: GeographicArea[] }>({ action: 'areas' })
-  return result.areas
-}
-
-export async function createManagedUser(user: UserRecordInput) {
+export async function createManagedUser(user: CreateManagedUserInput) {
   return invoke<{ userId: string; message: string }>({ action: 'create', ...user })
 }
 
@@ -117,8 +107,8 @@ export async function resendUserInvitation(userId: string) {
   return invoke<{ message: string }>({ action: 'resend_invitation', userId })
 }
 
-export async function sendUserPasswordReset(userId: string) {
-  return invoke<{ message: string }>({ action: 'password_reset', userId })
+export async function changeManagedUserPassword(userId: string, password: string, confirmPassword: string) {
+  return invoke<{ message: string }>({ action: 'change_password', userId, password, confirmPassword })
 }
 
 export async function uploadUserAvatar(userId: string, file: File) {
