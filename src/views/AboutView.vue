@@ -420,8 +420,9 @@ const { loading: mapLoading, error: mapError } = usePublicAreaMap(mapElement)
 .about-person-copy p{margin:0;color:#63707a;font-size:11px;line-height:1.5}
 .about-proponent-mark{display:grid;width:46px;height:46px;place-items:center;border-radius:15px;background:#f8e9e7;color:#a33c42}
 .about-developer-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;width:min(920px,100%)}
-.about-developer-card{display:grid;grid-template-columns:72px minmax(0,1fr);align-items:center;gap:16px;min-height:130px;padding:20px;border:1px solid var(--about-line);border-radius:17px;background:#fff;box-shadow:0 7px 20px rgba(57,42,37,.04);transition:transform .2s ease,border-color .2s ease,box-shadow .2s ease}
-.about-developer-card:hover,.about-proponent-card:hover{transform:translateY(-3px);border-color:#d5a5a0;box-shadow:0 13px 28px rgba(80,39,41,.09)}
+.about-developer-card{display:grid;grid-template-columns:72px minmax(0,1fr);align-items:center;gap:16px;min-height:130px;padding:20px;border:1px solid var(--about-line);border-radius:17px;background:#fff;box-shadow:0 3px 0 #e8d9d4,0 10px 22px rgba(57,42,37,.08);transform-style:preserve-3d;transition:transform .24s cubic-bezier(.2,.8,.2,1),border-color .24s ease,box-shadow .24s ease}
+.about-developer-card:hover{transform:perspective(900px) translateY(-6px) rotateX(2deg) rotateY(-2deg);border-color:#d5a5a0;box-shadow:0 5px 0 #d9b8b2,0 19px 30px rgba(80,39,41,.16)}
+.about-proponent-card:hover{transform:translateY(-3px);border-color:#d5a5a0;box-shadow:0 13px 28px rgba(80,39,41,.09)}
 .about-developer-card .developer-avatar{width:68px;height:68px;border-radius:20px;object-fit:cover;object-position:center}
 .about-developer-card .about-person-copy h3{font-size:16px}
 .about-geography{grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);align-items:center;gap:30px;padding:30px;border:1px solid #e8dfdb;border-radius:19px;background:linear-gradient(120deg,#fffaf7,#fff 55%);box-shadow:0 10px 28px rgba(57,42,37,.04)}
@@ -488,6 +489,8 @@ const { loading: mapLoading, error: mapError } = usePublicAreaMap(mapElement)
 :global(:is(.app-shell, .public-site).dark-mode .about-developer-card),
 :global(:is(.app-shell, .public-site).dark-mode .about-map-card),
 :global(:is(.app-shell, .public-site).dark-mode .about-value-card){border-color:#3a4651;background:#1a2530}
+:global(:is(.app-shell, .public-site).dark-mode .about-developer-card){box-shadow:0 3px 0 #111b24,0 10px 22px rgba(0,0,0,.28)}
+:global(:is(.app-shell, .public-site).dark-mode .about-developer-card:hover){border-color:#75545a;box-shadow:0 5px 0 #35242a,0 19px 30px rgba(0,0,0,.38)}
 :global(:is(.app-shell, .public-site).dark-mode .about-objectives),
 :global(:is(.app-shell, .public-site).dark-mode .about-geography){border-color:#3a4651;background:#202b35}
 :global(:is(.app-shell, .public-site).dark-mode .about-flow-node b),
@@ -626,5 +629,9 @@ const { loading: mapLoading, error: mapError } = usePublicAreaMap(mapElement)
   .about-map-header{align-items:flex-start;flex-direction:column}
   .about-map-header small{padding-left:16px}
   .about-value-card{min-height:0;padding:20px}
+}
+@media(prefers-reduced-motion:reduce){
+  .about-developer-card{transition:none}
+  .about-developer-card:hover{transform:none}
 }
 </style>

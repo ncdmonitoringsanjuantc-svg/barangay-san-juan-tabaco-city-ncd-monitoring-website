@@ -260,11 +260,11 @@ onMounted(() => {
         <div class="landing-team-grid">
           <article class="landing-team-card">
             <img class="landing-person-photo" :src="projectProponent.image" :alt="projectProponent.name">
-            <div><small>PROJECT PROPONENT</small><b>{{ projectProponent.name }}</b><span>{{ projectProponent.role }}</span></div>
+            <div><small>PROJECT PROPONENT</small><b>{{ projectProponent.name }}</b><span>{{ projectProponent.education }}</span></div>
           </article>
           <article v-for="person in projectDevelopers" :key="person.name" class="landing-team-card">
             <img class="landing-person-photo" :src="person.image" :alt="person.name">
-            <div><small>DEVELOPER</small><b>{{ person.name }}</b><span>{{ person.role }}</span></div>
+            <div><small>DEVELOPER</small><b>{{ person.name }}</b><span>{{ person.education }}</span></div>
           </article>
         </div>
       </div>
@@ -456,7 +456,8 @@ onMounted(() => {
 .landing-team-heading h3{margin:0;color:#4e2730;font-size:18px}
 .landing-team-heading .landing-text-link{margin:0;padding:0}
 .landing-team-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:11px}
-.landing-team-card{display:flex;align-items:center;gap:11px;padding:12px;border:1px solid #f0e9e5;border-radius:11px;background:#fdfbf9}
+.landing-team-card{display:flex;align-items:center;gap:11px;padding:12px;border:1px solid #f0e9e5;border-radius:11px;background:#fdfbf9;box-shadow:0 3px 0 #e8d9d4,0 9px 18px rgba(57,42,37,.08);transform-style:preserve-3d;transition:transform .24s cubic-bezier(.2,.8,.2,1),border-color .24s ease,box-shadow .24s ease}
+.landing-team-card:hover{transform:perspective(900px) translateY(-5px) rotateX(2deg) rotateY(-2deg);border-color:#d5a5a0;box-shadow:0 5px 0 #d9b8b2,0 18px 26px rgba(80,39,41,.16)}
 .landing-person-photo{display:block;width:54px;height:54px;flex:none;border:1px solid #e4cfca;border-radius:50%;object-fit:cover;object-position:center}
 .landing-team-card>div:last-child{display:grid;gap:3px}
 .landing-team-card>div:last-child small{color:#9c746c;font-size:7px;font-weight:800;letter-spacing:.8px}
@@ -686,6 +687,8 @@ onMounted(() => {
 :global(.public-site.dark-mode .landing-objectives-list),
 :global(.public-site.dark-mode .landing-intended-users),
 :global(.public-site.dark-mode .landing-team-card){border-color:#34414f;background:#202c37}
+:global(.public-site.dark-mode .landing-team-card){box-shadow:0 3px 0 #111b24,0 9px 18px rgba(0,0,0,.28)}
+:global(.public-site.dark-mode .landing-team-card:hover){border-color:#75545a;box-shadow:0 5px 0 #35242a,0 18px 26px rgba(0,0,0,.38)}
 :global(.public-site.dark-mode .landing-about-card .landing-card-kicker),
 :global(.public-site.dark-mode .landing-objective small),
 :global(.public-site.dark-mode .landing-objectives-list>small),
@@ -793,5 +796,7 @@ onMounted(() => {
 @media(prefers-reduced-motion:reduce){
   .landing-spinner{animation:none}
   .landing-primary-button,.landing-secondary-button,.landing-outline-link,.landing-disease-card,.landing-feature-card{transition:none}
+  .landing-team-card{transition:none}
+  .landing-team-card:hover{transform:none}
 }
 </style>
