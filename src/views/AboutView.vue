@@ -278,21 +278,16 @@ const { loading: mapLoading, error: mapError } = usePublicAreaMap(mapElement)
         <p class="about-section-lead">The individuals behind the conceptualization, development, and implementation of the Barangay San Juan NCD Monitoring and Health Mapping System.</p>
       </header>
       <article class="about-proponent-card">
-        <div class="about-person-avatar proponent-avatar" role="img" :aria-label="`Initials ${projectProponent.initials} for project proponent ${projectProponent.name}`">
-          <span>{{ projectProponent.initials }}</span>
-        </div>
-        <div class="about-person-copy"><small>PROJECT PROPONENT</small><h3>{{ projectProponent.name }}</h3><p>{{ projectProponent.role }}</p></div>
+        <img class="about-person-avatar proponent-avatar" :src="projectProponent.image" :alt="projectProponent.name">
+        <div class="about-person-copy"><small>PROJECT PROPONENT</small><h3>{{ projectProponent.name }}</h3><p>{{ projectProponent.education }}</p></div>
         <span class="about-proponent-mark"><HeartPulse :size="22" /></span>
       </article>
       <div class="about-developer-grid">
         <article v-for="developer in projectDevelopers" :key="developer.name" class="about-developer-card">
-          <div class="about-person-avatar developer-avatar" role="img" :aria-label="`Initials ${developer.initials} for developer ${developer.name}`">
-            <span>{{ developer.initials }}</span>
-          </div>
-          <div class="about-person-copy"><small>DEVELOPER</small><h3>{{ developer.name }}</h3><p>{{ developer.role }}</p></div>
+          <img class="about-person-avatar developer-avatar" :src="developer.image" :alt="developer.name">
+          <div class="about-person-copy"><small>DEVELOPER</small><h3>{{ developer.name }}</h3><p>{{ developer.education }}</p></div>
         </article>
       </div>
-      <p class="about-photo-note">Initials are shown because approved project portraits were not provided.</p>
     </section>
 
   </main>
@@ -417,7 +412,7 @@ const { loading: mapLoading, error: mapError } = usePublicAreaMap(mapElement)
 .about-proponent-card{display:grid;grid-template-columns:102px minmax(0,1fr) 46px;align-items:center;gap:22px;width:min(920px,100%);min-height:164px;padding:24px;border:1px solid #e7d9d5;border-radius:20px;background:linear-gradient(115deg,#fff5f1,#fff 68%);box-shadow:0 10px 28px rgba(69,38,37,.06);transition:transform .2s ease,border-color .2s ease,box-shadow .2s ease}
 .about-person-avatar{display:grid;flex:none;width:76px;height:76px;place-items:center;border:1px solid #e9cbc6;border-radius:22px;background:linear-gradient(145deg,#f9e5e2,#fff8f4);color:#81323a}
 .about-person-avatar>span{display:grid;width:56px;height:56px;place-items:center;border:1px solid rgba(137,53,61,.17);border-radius:18px;background:#fff;color:#792d39;font-size:17px;font-weight:800;letter-spacing:-.4px;box-shadow:0 4px 12px rgba(88,40,44,.08)}
-.proponent-avatar{width:96px;height:96px;border-radius:27px}
+.proponent-avatar{width:96px;height:96px;border-radius:27px;object-fit:cover;object-position:center}
 .proponent-avatar>span{width:70px;height:70px;border-radius:23px;font-size:20px}
 .about-person-copy{display:grid;gap:7px;min-width:0}
 .about-person-copy>small{color:#94414a;font-size:9px;font-weight:800;letter-spacing:1.1px}
@@ -427,10 +422,8 @@ const { loading: mapLoading, error: mapError } = usePublicAreaMap(mapElement)
 .about-developer-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;width:min(920px,100%)}
 .about-developer-card{display:grid;grid-template-columns:72px minmax(0,1fr);align-items:center;gap:16px;min-height:130px;padding:20px;border:1px solid var(--about-line);border-radius:17px;background:#fff;box-shadow:0 7px 20px rgba(57,42,37,.04);transition:transform .2s ease,border-color .2s ease,box-shadow .2s ease}
 .about-developer-card:hover,.about-proponent-card:hover{transform:translateY(-3px);border-color:#d5a5a0;box-shadow:0 13px 28px rgba(80,39,41,.09)}
-.about-developer-card .developer-avatar{width:68px;height:68px;border-radius:20px}
-.about-developer-card .developer-avatar>span{width:50px;height:50px;border-radius:16px;font-size:15px}
+.about-developer-card .developer-avatar{width:68px;height:68px;border-radius:20px;object-fit:cover;object-position:center}
 .about-developer-card .about-person-copy h3{font-size:16px}
-.about-photo-note{max-width:920px;margin:0;color:#69737a;font-size:10px;line-height:1.6;text-align:center}
 .about-geography{grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);align-items:center;gap:30px;padding:30px;border:1px solid #e8dfdb;border-radius:19px;background:linear-gradient(120deg,#fffaf7,#fff 55%);box-shadow:0 10px 28px rgba(57,42,37,.04)}
 .about-geography-copy{display:grid;align-content:center;gap:10px}
 .about-geography-copy h2{font-size:27px}
@@ -506,8 +499,7 @@ const { loading: mapLoading, error: mapError } = usePublicAreaMap(mapElement)
 :global(:is(.app-shell, .public-site).dark-mode .about-map-header b){color:#e5ebf0}
 :global(:is(.app-shell, .public-site).dark-mode .about-flow-node small),
 :global(:is(.app-shell, .public-site).dark-mode .about-general-objective p),
-:global(:is(.app-shell, .public-site).dark-mode .about-person-copy p),
-:global(:is(.app-shell, .public-site).dark-mode .about-photo-note){color:#b4c0c9}
+:global(:is(.app-shell, .public-site).dark-mode .about-person-copy p){color:#b4c0c9}
 :global(:is(.app-shell, .public-site).dark-mode .about-general-objective),
 :global(:is(.app-shell, .public-site).dark-mode .about-feature-note),
 :global(:is(.app-shell, .public-site).dark-mode .about-map-header){border-color:#3a4651;background:#202b35}
@@ -519,7 +511,6 @@ const { loading: mapLoading, error: mapError } = usePublicAreaMap(mapElement)
 :global(:is(.app-shell, .public-site).dark-mode .about-value-card h2){color:#f0e2e2}
 :global(:is(.app-shell, .public-site).dark-mode .about-map-foot){border-color:#3a4651;background:#1a2530;color:#c1cbd2}
 :global(:is(.app-shell, .public-site).dark-mode .about-map-overlay){border-color:#45515c;background:rgba(29,40,50,.95);color:#e1e8ed}
-:global(:is(.app-shell, .public-site).dark-mode .about-photo-note svg){color:#a7c7ad}
 :global(:is(.app-shell, .public-site).dark-mode .about-feature-note){color:#c3ccd4}
 :global(:is(.app-shell, .public-site).dark-mode .about-intro-visual-head){border-bottom-color:#34414f;color:#d6c0c1}
 :global(:is(.app-shell, .public-site).dark-mode .about-visual-foot){border-top-color:#34414f;color:#b8c7bc}
@@ -573,7 +564,6 @@ const { loading: mapLoading, error: mapError } = usePublicAreaMap(mapElement)
   .about-proponent-mark{width:36px;height:36px;border-radius:12px}
   .about-developer-card{grid-template-columns:62px minmax(0,1fr);gap:13px;padding:16px}
   .about-developer-card .developer-avatar{width:60px;height:60px;border-radius:17px}
-  .about-developer-card .developer-avatar>span{width:44px;height:44px;border-radius:14px;font-size:14px}
   .about-developer-card .about-person-copy h3{font-size:14px}
 }
 @media(max-width:760px){
@@ -630,7 +620,6 @@ const { loading: mapLoading, error: mapError } = usePublicAreaMap(mapElement)
   .about-developer-grid{grid-template-columns:1fr;gap:10px}
   .about-developer-card{grid-template-columns:56px minmax(0,1fr);min-height:92px;padding:13px}
   .about-developer-card .developer-avatar{width:54px;height:54px;border-radius:16px}
-  .about-developer-card .developer-avatar>span{width:40px;height:40px;border-radius:13px;font-size:13px}
   .about-developer-card .about-person-copy h3{font-size:14px}
   .about-geography{padding:19px}
   .about-map-canvas{height:250px}

@@ -1,12 +1,26 @@
 export const projectProponent = {
-  name: 'Cheska Borlaagdan',
+  name: 'Gilan Francheska Borlagdan',
   role: 'Project proponent',
+  education: 'Bachelor of Science in Nursing',
   initials: 'CB',
+  image: `${import.meta.env.BASE_URL}team/gilan-francheska-borlagdan-profile.jpg`,
 }
 
 export const projectDevelopers = [
-  { name: 'Kevin Bragais', role: 'System development', initials: 'KB' },
-  { name: 'Mica Ortiz', role: 'System development', initials: 'MO' },
+  {
+    name: 'Kevin Bragais',
+    role: 'System development',
+    education: 'Bachelor of Science in Computer Science',
+    initials: 'KB',
+    image: `${import.meta.env.BASE_URL}team/kevin-bragais-profile.jpg`,
+  },
+  {
+    name: 'Mica Ortiz',
+    role: 'System development',
+    education: 'Bachelor of Science in Computer Science',
+    initials: 'MO',
+    image: `${import.meta.env.BASE_URL}team/mica-ortiz-profile.jpg`,
+  },
 ]
 
 export const projectMission = {
