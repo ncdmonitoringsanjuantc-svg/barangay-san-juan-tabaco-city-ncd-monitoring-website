@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import {
-  ArrowDown, ArrowUp, ArrowUpDown, ClipboardList, FileSpreadsheet, Filter,
-  Pencil, Plus, RefreshCw, RotateCcw, Search,
+  Archive, ArchiveRestore, ArrowDown, ArrowUp, ArrowUpDown, ClipboardList, FileSpreadsheet, Filter,
+  Pencil, Plus, RefreshCw, RotateCcw, Search, Trash2,
 } from 'lucide-vue-next'
 import NcdRecordEditor from '../components/NcdRecordEditor.vue'
 import { useAuthStore } from '../stores/auth'
@@ -11,6 +11,7 @@ import { formatBirthdate } from '../utils/dateFormatting'
 import {
   fetchAllNcdRecords,
   fetchNcdRecords,
+  permanentlyDeleteArchivedNcdRecord,
   saveNcdRecord,
   updateNcdRecord,
   type NcdRecord,
@@ -23,11 +24,17 @@ const records = ref<NcdRecord[]>([])
 const search = ref('')
 const loading = ref(true)
 const saving = ref(false)
+const deleting = ref(false)
+const restoring = ref(false)
 const exporting = ref(false)
 const error = ref('')
 const notice = ref('')
 const modalOpen = ref(false)
 const editing = ref<NcdRecord | null>(null)
+const deleteTarget = ref<NcdRecord | null>(null)
+const restoreTarget = ref<NcdRecord | null>(null)
+const deleteMode = ref<'archive' | 'permanent'>('archive')
+const showArchived = ref(false)
 const canCreate = computed(() => auth.profile.role === 'barangay_nurse')
 const sortableColumns = [
   { key: 'household_reference', label: 'Household No.' },
@@ -50,7 +57,9 @@ const purokOptions = computed(() => Array.from(new Set(records.value
   .map(record => record.purok)
   .filter((purok): purok is string => Boolean(purok))))
   .sort((left, right) => left.localeCompare(right, undefined, { numeric: true })))
-const activeFilterCount = computed(() => Object.values(filters).filter(Boolean).length)
+const archivedCount = computed(() => records.value.filter(record => record.status === 'archived').length)
+const activeFilterCount = computed(() =>
+  Object.values(filters).filter(Boolean).length + Number(showArchived.value))
 
 function canEditRecord() {
   return auth.profile.role === 'barangay_nurse'
@@ -78,6 +87,7 @@ function getSortValue(record: NcdRecord, key: SortKey): string | null {
 function filterAndSortRecords(source: NcdRecord[]) {
   return source
     .filter(record =>
+      (showArchived.value ? record.status === 'archived' : record.status !== 'archived') &&
       (!filters.disease || record.disease_category === filters.disease) &&
       (!filters.purok || record.purok === filters.purok))
     .sort((left, right) => {
@@ -156,6 +166,7 @@ function toggleSort(key: SortKey) {
 function clearFilters() {
   filters.disease = ''
   filters.purok = ''
+  showArchived.value = false
 }
 
 async function loadRecords() {
@@ -203,22 +214,78 @@ async function save(input: NcdRecordInput) {
   }
 }
 
-async function setArchived(record: NcdRecord, archived: boolean) {
-  const action = archived ? 'archive' : 'restore'
-  if (!window.confirm(`Confirm you want to ${action} the NCD record for ${record.household_reference}?`)) return
+function requestDelete(record: NcdRecord) {
+  deleteMode.value = 'archive'
+  deleteTarget.value = record
   error.value = ''
   notice.value = ''
-  saving.value = true
+}
+
+function requestPermanentDelete(record: NcdRecord) {
+  deleteMode.value = 'permanent'
+  deleteTarget.value = record
+  error.value = ''
+  notice.value = ''
+}
+
+function closeDeleteConfirmation() {
+  if (deleting.value) return
+  deleteTarget.value = null
+  error.value = ''
+}
+
+async function confirmDelete() {
+  const record = deleteTarget.value
+  if (!record || deleting.value) return
+  error.value = ''
+  notice.value = ''
+  deleting.value = true
   try {
-    await updateNcdRecord(record.id, {
-      status: archived ? 'archived' : 'active',
-    })
-    notice.value = `NCD record ${archived ? 'archived' : 'restored'}.`
+    if (deleteMode.value === 'permanent') {
+      await permanentlyDeleteArchivedNcdRecord(record.id)
+      notice.value = `Archived NCD record for ${record.household_reference} was permanently deleted.`
+    } else {
+      await updateNcdRecord(record.id, { status: 'archived' })
+      showArchived.value = false
+      notice.value = `NCD record for ${record.household_reference} was deleted and moved to Archived. You can restore it from Archived records.`
+    }
+    deleteTarget.value = null
     await loadRecords()
-  } catch (archiveError) {
-    error.value = archiveError instanceof Error ? archiveError.message : `Could not ${action} the NCD record.`
+  } catch (deleteError) {
+    error.value = deleteError instanceof Error ? deleteError.message : 'Could not delete this NCD record.'
   } finally {
-    saving.value = false
+    deleting.value = false
+  }
+}
+
+function requestRestore(record: NcdRecord) {
+  restoreTarget.value = record
+  error.value = ''
+  notice.value = ''
+}
+
+function closeRestoreConfirmation() {
+  if (restoring.value) return
+  restoreTarget.value = null
+  error.value = ''
+}
+
+async function confirmRestore() {
+  const record = restoreTarget.value
+  if (!record || restoring.value) return
+  error.value = ''
+  notice.value = ''
+  restoring.value = true
+  try {
+    await updateNcdRecord(record.id, { status: 'active' })
+    restoreTarget.value = null
+    showArchived.value = false
+    notice.value = `NCD record for ${record.household_reference} restored.`
+    await loadRecords()
+  } catch (restoreError) {
+    error.value = restoreError instanceof Error ? restoreError.message : 'Could not restore the NCD record.'
+  } finally {
+    restoring.value = false
   }
 }
 
@@ -256,7 +323,7 @@ onBeforeUnmount(() => {
       </div>
     </div>
     <p v-if="notice" class="success-message" role="status">{{ notice }}</p>
-    <p v-if="error && !modalOpen" class="error-message" role="alert">{{ error }}</p>
+    <p v-if="error && !modalOpen && !deleteTarget && !restoreTarget" class="error-message" role="alert">{{ error }}</p>
     <section class="table-card">
       <div class="table-toolbar ncd-toolbar">
         <div class="ncd-toolbar-controls">
@@ -293,6 +360,18 @@ onBeforeUnmount(() => {
               </button>
             </div>
           </div>
+          <button
+            class="filter-button ncd-archived-toggle"
+            type="button"
+            :aria-pressed="showArchived"
+            :disabled="loading"
+            @click="showArchived = !showArchived"
+          >
+            <ArchiveRestore v-if="showArchived" :size="15" />
+            <Archive v-else :size="15" />
+            {{ showArchived ? 'Active records' : 'Archived records' }}
+            <span v-if="archivedCount" class="ncd-filter-count">{{ archivedCount }}</span>
+          </button>
         </div>
       </div>
       <div v-if="loading" class="user-loading" role="status">Loading authorized NCD records…</div>
@@ -324,8 +403,36 @@ onBeforeUnmount(() => {
               <td>
                 <div class="ncd-actions">
                   <button v-if="canEditRecord()" class="row-action" :aria-label="`Edit record ${record.id}`" @click="openEdit(record)"><Pencil :size="15" /></button>
-                  <button v-if="canCreate && record.status !== 'archived'" class="row-action" :disabled="saving" @click="setArchived(record, true)">Archive</button>
-                  <button v-else-if="canCreate" class="row-action" :disabled="saving" @click="setArchived(record, false)">Restore</button>
+                  <button
+                    v-if="canCreate && record.status !== 'archived'"
+                    class="row-action delete-action"
+                    type="button"
+                    :aria-label="`Delete record for ${record.household_reference}`"
+                    :disabled="saving || deleting || restoring"
+                    @click="requestDelete(record)"
+                  >
+                    <Trash2 :size="14" />Delete
+                  </button>
+                  <button
+                    v-else-if="canCreate"
+                    class="row-action restore-action"
+                    type="button"
+                    :aria-label="`Restore record for ${record.household_reference}`"
+                    :disabled="saving || deleting || restoring"
+                    @click="requestRestore(record)"
+                  >
+                    <ArchiveRestore :size="14" />Restore
+                  </button>
+                  <button
+                    v-if="canCreate && record.status === 'archived'"
+                    class="row-action delete-action"
+                    type="button"
+                    :aria-label="`Permanently delete record for ${record.household_reference}`"
+                    :disabled="saving || deleting || restoring"
+                    @click="requestPermanentDelete(record)"
+                  >
+                    <Trash2 :size="14" />Delete
+                  </button>
                   <span v-if="!canEditRecord()">Read only</span>
                 </div>
               </td>
@@ -344,6 +451,72 @@ onBeforeUnmount(() => {
       @cancel="modalOpen = false"
     />
 
+    <div v-if="deleteTarget" class="ncd-delete-overlay" @click.self="closeDeleteConfirmation">
+      <section
+        class="ncd-delete-modal"
+        role="alertdialog"
+        aria-modal="true"
+        aria-labelledby="ncd-delete-title"
+        aria-describedby="ncd-delete-description"
+        tabindex="-1"
+        @keydown.esc.stop.prevent="closeDeleteConfirmation"
+      >
+        <div class="ncd-delete-icon"><Trash2 :size="21" /></div>
+        <p class="eyebrow">{{ deleteMode === 'permanent' ? 'PERMANENTLY DELETE NCD RECORD' : 'REMOVE NCD RECORD' }}</p>
+        <h3 id="ncd-delete-title">
+          {{ deleteMode === 'permanent' ? 'Permanently delete this archived record?' : 'Are you sure you want to delete this record?' }}
+        </h3>
+        <p id="ncd-delete-description" class="ncd-delete-description">
+          <template v-if="deleteMode === 'permanent'">
+            This permanently deletes the archived record and its review history from the database. A basic deletion event will remain in the activity log. This cannot be undone.
+          </template>
+          <template v-else>
+            This will remove the record from active records and move it to Archived. Its audit history is preserved, and you can restore it later.
+          </template>
+        </p>
+        <div class="ncd-delete-summary">
+          <strong>{{ [deleteTarget.first_name, deleteTarget.last_name].filter(Boolean).join(' ') || deleteTarget.household_head }}</strong>
+          <span>{{ deleteTarget.household_reference }} · {{ deleteTarget.disease_category }}</span>
+        </div>
+        <p v-if="error" class="ncd-delete-error" role="alert">{{ error }}</p>
+        <div class="ncd-delete-actions">
+          <button class="ncd-delete-cancel" type="button" :disabled="deleting" autofocus @click="closeDeleteConfirmation">No, keep record</button>
+          <button class="ncd-delete-confirm" type="button" :disabled="deleting" :aria-busy="deleting" @click="confirmDelete">
+            {{ deleting ? 'Deleting…' : deleteMode === 'permanent' ? 'Yes, permanently delete' : 'Yes, delete record' }}
+          </button>
+        </div>
+      </section>
+    </div>
+
+    <div v-if="restoreTarget" class="ncd-delete-overlay ncd-restore-overlay" @click.self="closeRestoreConfirmation">
+      <section
+        class="ncd-delete-modal ncd-restore-modal"
+        role="alertdialog"
+        aria-modal="true"
+        aria-labelledby="ncd-restore-title"
+        aria-describedby="ncd-restore-description"
+        tabindex="-1"
+        @keydown.esc.stop.prevent="closeRestoreConfirmation"
+      >
+        <div class="ncd-delete-icon ncd-restore-icon"><ArchiveRestore :size="21" /></div>
+        <p class="eyebrow">RESTORE ARCHIVED RECORD</p>
+        <h3 id="ncd-restore-title">Restore this NCD record?</h3>
+        <p id="ncd-restore-description" class="ncd-delete-description">
+          This record will return to your active records and appear in current monitoring views again.
+        </p>
+        <div class="ncd-delete-summary">
+          <strong>{{ [restoreTarget.first_name, restoreTarget.last_name].filter(Boolean).join(' ') || restoreTarget.household_head }}</strong>
+          <span>{{ restoreTarget.household_reference }} · {{ restoreTarget.disease_category }}</span>
+        </div>
+        <p v-if="error" class="ncd-delete-error" role="alert">{{ error }}</p>
+        <div class="ncd-delete-actions">
+          <button class="ncd-delete-cancel" type="button" :disabled="restoring" autofocus @click="closeRestoreConfirmation">No, keep archived</button>
+          <button class="ncd-restore-confirm" type="button" :disabled="restoring" :aria-busy="restoring" @click="confirmRestore">
+            {{ restoring ? 'Restoring…' : 'Yes, restore record' }}
+          </button>
+        </div>
+      </section>
+    </div>
   </div>
 </template>
 
@@ -353,6 +526,7 @@ onBeforeUnmount(() => {
 .ncd-toolbar-controls .search-box{flex:1;min-width:160px}
 .ncd-filter-wrap{position:relative;flex:none}
 .ncd-filter-button{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:38px}
+.ncd-archived-toggle{display:inline-flex;flex:none;align-items:center;justify-content:center;gap:7px;min-height:38px}
 .ncd-filter-count{display:inline-grid;min-width:18px;height:18px;place-items:center;padding:0 5px;border-radius:10px;background:#fbe8dc;color:#873b18;font-size:9px;font-weight:700}
 .ncd-filter-panel{position:absolute;z-index:30;top:calc(100% + 8px);right:0;width:min(330px,calc(100vw - 40px));display:grid;gap:12px;padding:16px;background:#fff;border:1px solid var(--border);border-radius:12px;box-shadow:0 12px 32px rgba(30,40,52,.18)}
 .ncd-filter-panel label{display:grid;gap:6px;color:#4b5563;font-size:10px;font-weight:600}
@@ -363,6 +537,52 @@ onBeforeUnmount(() => {
 .ncd-sort-button svg{flex:none;color:var(--gray)}
 .ncd-sort-button:hover{color:var(--red)}
 .ncd-table{min-width:1100px}
+.ncd-actions .delete-action{display:inline-flex;align-items:center;gap:4px;padding:5px 7px;border-radius:6px;background:#fff3f2;color:#a52a35;font-weight:600}
+.ncd-actions .delete-action svg{color:inherit}
+.ncd-actions .delete-action:hover{background:#ffe5e2;color:#8f1f2c}
+.ncd-actions .delete-action:disabled{opacity:.5;cursor:not-allowed}
+.ncd-actions .restore-action{display:inline-flex;align-items:center;gap:4px;padding:5px 7px;border-radius:6px;background:#edf7ef;color:#287447;font-weight:600}
+.ncd-actions .restore-action svg{color:inherit}
+.ncd-actions .restore-action:hover{background:#dff1e4;color:#1f6039}
+.ncd-actions .restore-action:disabled{opacity:.5;cursor:not-allowed}
+.ncd-delete-overlay{position:fixed;z-index:1000;inset:0;display:grid;place-items:center;padding:20px;background:rgba(19,26,34,.62);backdrop-filter:blur(4px)}
+.ncd-delete-modal{width:min(440px,100%);padding:25px;border:1px solid #eadbd7;border-radius:18px;background:#fff;box-shadow:0 24px 70px rgba(19,26,34,.28)}
+.ncd-delete-icon{display:grid;width:44px;height:44px;place-items:center;margin-bottom:16px;border:1px solid #f1d0cc;border-radius:13px;background:#fff0ee;color:#a52a35}
+.ncd-delete-modal>.eyebrow{margin:0 0 7px;color:#9a4650;font-size:9px;font-weight:700;letter-spacing:1px}
+.ncd-delete-modal h3{margin:0;color:#332c30;font-size:20px;line-height:1.35}
+.ncd-delete-description{margin:10px 0 16px;color:#626b73;font-size:12px;line-height:1.65}
+.ncd-delete-summary{display:grid;gap:4px;padding:12px 14px;border:1px solid #eee6e2;border-radius:10px;background:#faf8f6}
+.ncd-delete-summary strong{color:#3a3336;font-size:12px}
+.ncd-delete-summary span{color:#69737a;font-size:10px}
+.ncd-delete-error{margin:12px 0 0;color:#a52a35;font-size:11px;line-height:1.5}
+.ncd-delete-actions{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:9px;margin-top:20px}
+.ncd-delete-actions button{min-height:39px;padding:0 13px;border:1px solid transparent;border-radius:9px;font:inherit;font-size:11px;font-weight:700;cursor:pointer}
+.ncd-delete-actions button:disabled{opacity:.55;cursor:not-allowed}
+.ncd-delete-cancel{border-color:#e4dedb!important;background:#fff;color:#535d64}
+.ncd-delete-confirm{background:#a52a35;color:#fff}
+.ncd-delete-confirm:hover:not(:disabled){background:#8f1f2c}
+.ncd-restore-icon{border-color:#cfe6d5;background:#edf7ef;color:#287447}
+.ncd-restore-modal>.eyebrow{color:#287447}
+.ncd-restore-confirm{background:#287447;color:#fff}
+.ncd-restore-confirm:hover:not(:disabled){background:#1f6039}
+:global(html.dark-mode .ncd-delete-modal){border-color:#3a4651;background:#1a2530;color:#e5ebf0}
+:global(html.dark-mode .ncd-delete-icon){border-color:#603b40;background:#382228;color:#f3a8ab}
+:global(html.dark-mode .ncd-delete-modal>.eyebrow){color:#f3a8ab}
+:global(html.dark-mode .ncd-delete-modal h3),:global(html.dark-mode .ncd-delete-summary strong){color:#e5ebf0}
+:global(html.dark-mode .ncd-delete-description),:global(html.dark-mode .ncd-delete-summary span){color:#bdc8d1}
+:global(html.dark-mode .ncd-delete-summary){border-color:#3a4651;background:#202b35}
+:global(html.dark-mode .ncd-delete-error){color:#ffb4b9}
+:global(html.dark-mode .ncd-delete-cancel){border-color:#43515e!important;background:#202b35;color:#dce4ed}
+:global(html.dark-mode .ncd-actions button.delete-action){background:#42232a;color:#ffb4b9}
+:global(html.dark-mode .ncd-actions button.delete-action:hover){background:#5a2e36;color:#ffd8db}
+:global(html.dark-mode .ncd-restore-icon){border-color:#345745;background:#1e3528;color:#93e5ad}
+:global(html.dark-mode .ncd-restore-modal>.eyebrow){color:#93e5ad}
+:global(html.dark-mode .ncd-actions button.restore-action){background:#1e382b;color:#a6efbc}
+:global(html.dark-mode .ncd-actions button.restore-action:hover){background:#294b36;color:#c9f8d5}
+:global(html.dark-mode button.ncd-delete-confirm){background:#a52a35;color:#fff}
+:global(html.dark-mode button.ncd-delete-confirm:hover:not(:disabled)){background:#8f1f2c}
+:global(html.dark-mode button.ncd-restore-confirm){background:#287447;color:#fff}
+:global(html.dark-mode button.ncd-restore-confirm:hover:not(:disabled)){background:#338957}
 .review-status{display:inline-block;padding:5px 8px;border-radius:20px;background:#fff5df;color:#9b6b06;font-size:9px;white-space:nowrap}
 .review-status.verified{background:#edf7ef;color:var(--green)}
 .review-status.returned_for_correction{background:#f9ecec;color:#8f2d3a}
@@ -377,5 +597,5 @@ onBeforeUnmount(() => {
 .review-history-list time{color:var(--gray);font-size:9px}
 .review-history-list p{font-size:10px;color:var(--gray)}
 .review-history-list blockquote{margin:8px 0 0;padding-left:10px;border-left:2px solid var(--orange);font-size:10px}
-@media(max-width:600px){.ncd-toolbar{display:grid}.ncd-toolbar-controls .search-box{width:100%;min-width:0}.ncd-filter-panel{right:0}}
+@media(max-width:600px){.ncd-toolbar{display:grid}.ncd-toolbar-controls{flex-wrap:wrap}.ncd-toolbar-controls .search-box{width:100%;min-width:0;flex-basis:100%}.ncd-filter-panel{right:0}.ncd-delete-modal{padding:20px}.ncd-delete-actions{display:grid;grid-template-columns:1fr}.ncd-delete-actions button{width:100%}}
 </style>

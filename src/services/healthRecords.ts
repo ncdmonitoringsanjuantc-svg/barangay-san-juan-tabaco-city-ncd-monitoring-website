@@ -277,6 +277,13 @@ export async function updateNcdRecord(
     .eq('id', id)
     .select('id')
     .maybeSingle()
-  if (error) throw error
+  if (error) throw new Error(error.message)
   if (!data) throw new Error('No NCD record was changed. Verify that you can edit this record and try again.')
+}
+
+export async function permanentlyDeleteArchivedNcdRecord(id: number): Promise<void> {
+  const { error } = await requireSupabase().rpc('delete_archived_ncd_record', {
+    p_record_id: id,
+  })
+  if (error) throw new Error(error.message)
 }

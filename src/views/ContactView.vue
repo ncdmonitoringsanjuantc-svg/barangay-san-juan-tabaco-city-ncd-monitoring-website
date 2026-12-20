@@ -499,7 +499,8 @@ onBeforeUnmount(releaseLocalPhoto)
           <h1>Local support.<br><em>People you can reach.</em></h1>
           <p>Find the right barangay contact for health services, community programs, and general assistance. Contact details appear here once they are verified and published.</p>
           <a href="#contact-directory" class="contact-hero-link">Find a contact <ArrowRight :size="16" /></a>
-          <div class="contact-hero-promise"><ShieldCheck :size="17" /><span>Clear information from your local community team</span></div>
+          <div class="contact-hero-location"><MapPin :size="17" /><span><b>{{ publicOffice?.barangay_name || 'Barangay San Juan' }}</b><small>{{ publicOffice?.city || 'Tabaco City' }}, {{ publicOffice?.province || 'Albay' }}<template v-if="publicOffice?.address"> · {{ publicOffice.address }}</template></small></span></div>
+          <div class="contact-hero-promise"><ShieldCheck :size="17" /><span>Published contact details are shown only after verification.</span></div>
         </div>
         <div class="contact-hero-art" aria-hidden="true">
           <div class="contact-art-orbit orbit-a"></div><div class="contact-art-orbit orbit-b"></div>
@@ -572,7 +573,7 @@ onBeforeUnmount(releaseLocalPhoto)
         </div>
 
         <div class="contact-bhw-heading">
-          <div><p class="contact-eyebrow"><span></span>NEIGHBORHOOD HEALTH SUPPORT</p><h3>Barangay Health Workers</h3></div>
+        <div><p class="contact-eyebrow"><span></span>NEIGHBORHOOD HEALTH SUPPORT</p><h3>Barangay Health Workers</h3></div>
           <span>{{ healthWorkers.length }} {{ healthWorkers.length === 1 ? 'published worker' : 'published workers' }}</span>
         </div>
         <div v-if="healthWorkers.length" class="contact-bhw-grid">
@@ -582,7 +583,14 @@ onBeforeUnmount(releaseLocalPhoto)
               <div v-else class="photo-placeholder"><UserRound :size="29" /><span>{{ initials(worker.full_name) }}</span></div>
             </div>
             <div class="contact-bhw-copy"><p class="contact-profile-kicker">BARANGAY HEALTH WORKER</p><h4>{{ worker.full_name }}</h4><p>{{ worker.service_area || 'Service area not provided' }}</p></div>
-            <div class="contact-bhw-footer"><span><Phone :size="14" />{{ worker.contact_number || 'Number not available' }}</span><a v-if="phoneHref(worker.contact_number)" :href="phoneHref(worker.contact_number)" :aria-label="`Call ${worker.full_name}`"><Phone :size="15" />Call</a><span v-else class="bhw-no-call">No call number</span></div>
+            <div class="contact-bhw-footer">
+              <span><Phone :size="14" />{{ worker.contact_number || 'Contact number not available' }}</span>
+              <div>
+                <a v-if="phoneHref(worker.contact_number)" :href="phoneHref(worker.contact_number)" :aria-label="`Call ${worker.full_name}`"><Phone :size="15" />Call</a>
+                <a v-if="emailHref(worker.email)" :href="emailHref(worker.email)" :aria-label="`Email ${worker.full_name}`"><Mail :size="15" />Email</a>
+                <span v-if="!phoneHref(worker.contact_number) && !emailHref(worker.email)" class="bhw-no-call">No contact method listed</span>
+              </div>
+            </div>
           </article>
         </div>
         <div v-else class="contact-empty contact-bhw-empty">
@@ -623,10 +631,10 @@ onBeforeUnmount(releaseLocalPhoto)
           <p>Start with the contact best suited to your question. If a number is not listed, use the directory to find an available person.</p>
         </div>
         <div class="contact-services-grid">
-          <article v-for="service in helpServices" :key="service.title" class="contact-service-card">
+          <article v-for="(service, index) in helpServices" :key="service.title" class="contact-service-card">
+            <span class="contact-service-index">0{{ index + 1 }}</span>
             <span class="contact-service-icon" :class="service.accent"><component :is="service.icon" :size="22" /></span>
-            <h3>{{ service.title }}</h3>
-            <p>{{ service.description }}</p>
+            <div class="contact-service-copy"><h3>{{ service.title }}</h3><p>{{ service.description }}</p></div>
             <div class="contact-service-actions">
               <a :href="serviceContactHref(service.primaryContact)" :class="{ 'directory-action': serviceContactHref(service.primaryContact) === '#contact-directory' }">
                 <Phone v-if="serviceContactHref(service.primaryContact) !== '#contact-directory'" :size="14" />
@@ -660,9 +668,13 @@ onBeforeUnmount(releaseLocalPhoto)
               <h3>{{ person.full_name }}</h3>
               <p v-if="person.service_area"><MapPin :size="14" />{{ person.service_area }}</p>
               <p><Phone :size="14" />{{ person.contact_number || 'Contact number not available' }}</p>
+              <p v-if="person.email"><Mail :size="14" />{{ person.email }}</p>
             </div>
-            <a v-if="phoneHref(person.contact_number)" class="contact-directory-call" :href="phoneHref(person.contact_number)"><Phone :size="15" />Call</a>
-            <span v-else class="contact-directory-no-call">No call number listed</span>
+            <div class="contact-directory-actions">
+              <a v-if="phoneHref(person.contact_number)" class="contact-directory-call" :href="phoneHref(person.contact_number)"><Phone :size="15" />Call</a>
+              <a v-if="emailHref(person.email)" class="contact-directory-email" :href="emailHref(person.email)"><Mail :size="15" />Email</a>
+              <span v-if="!phoneHref(person.contact_number) && !emailHref(person.email)" class="contact-directory-no-call">No contact method listed</span>
+            </div>
           </article>
         </div>
         <div v-else class="contact-empty">
@@ -676,6 +688,12 @@ onBeforeUnmount(releaseLocalPhoto)
         <span class="contact-emergency-icon"><Activity :size="23" /></span>
         <div><p class="contact-eyebrow">PLEASE READ</p><h2>Important Health Reminder</h2><p>For medical emergencies, seek immediate assistance from the nearest appropriate healthcare facility or emergency service. This website is intended for community health information and contact assistance. It does not provide emergency medical services.</p></div>
         <span class="contact-emergency-note"><ShieldCheck :size="16" />No unverified emergency numbers are listed</span>
+      </section>
+
+      <section class="contact-closing">
+        <div class="contact-closing-symbol"><Users :size="24" /></div>
+        <div><p class="contact-eyebrow">YOUR COMMUNITY HEALTH TEAM</p><h2>Start with a conversation.</h2><p>Reach out to the published barangay health personnel or visit the office for verified, local support.</p></div>
+        <a href="#contact-directory">Browse the directory <ArrowRight :size="16" /></a>
       </section>
     </template>
 
@@ -1014,6 +1032,7 @@ onBeforeUnmount(releaseLocalPhoto)
 :global(:is(.app-shell, .public-site).dark-mode .contact-bhw-copy>p:last-child),
 :global(:is(.app-shell, .public-site).dark-mode .contact-bhw-footer>span),
 :global(:is(.app-shell, .public-site).dark-mode .contact-service-card>p),
+:global(:is(.app-shell, .public-site).dark-mode .contact-service-copy>p),
 :global(:is(.app-shell, .public-site).dark-mode .contact-directory-details p),
 :global(:is(.app-shell, .public-site).dark-mode .contact-office-lead),
 :global(:is(.app-shell, .public-site).dark-mode .contact-manager-heading>div>p:last-child){color:#bdc8d1}
@@ -1071,6 +1090,13 @@ onBeforeUnmount(releaseLocalPhoto)
 :global(:is(.app-shell, .public-site).dark-mode .contact-link-button){border-color:#43515e;background:#202b35;color:#f0c4bc}
 :global(:is(.app-shell, .public-site).dark-mode .contact-link-button:hover){border-color:#697c8f;background:#293643;color:#ffe0da}
 :global(:is(.app-shell, .public-site).dark-mode .contact-profile-meta svg){color:#f0a2a3}
+:global(:is(.app-shell, .public-site).dark-mode .contact-service-index){color:#e8a181}
+:global(:is(.app-shell, .public-site).dark-mode .contact-service-icon){border-color:#51434a;box-shadow:0 7px 16px rgba(0,0,0,.18)}
+:global(:is(.app-shell, .public-site).dark-mode .contact-service-actions>a){border-color:#48545f;background:#202b35;color:#f0c4bc}
+:global(:is(.app-shell, .public-site).dark-mode .contact-service-actions>a:hover){border-color:#8b5960;background:#30272d;color:#ffe0da}
+:global(:is(.app-shell, .public-site).dark-mode .contact-service-actions>a:focus-visible){outline-color:#f0a2a3}
+:global(:is(.app-shell, .public-site).dark-mode .contact-service-actions>a.directory-action){border-color:#48545f;background:#27323b;color:#d0c4c1}
+:global(:is(.app-shell, .public-site).dark-mode .contact-service-actions>a.directory-action:hover){border-color:#8b5960;background:#30272d;color:#ffe0da}
 :global(:is(.app-shell, .public-site).dark-mode .contact-service-icon.rose){background:#382228;color:#f3a8ab}
 :global(:is(.app-shell, .public-site).dark-mode .contact-service-icon.orange){background:#3a2a20;color:#ffb484}
 :global(:is(.app-shell, .public-site).dark-mode .contact-service-icon.blue){background:#212c46;color:#a8c1f7}
@@ -1149,5 +1175,197 @@ onBeforeUnmount(releaseLocalPhoto)
   .contact-modal-header,.contact-modal-actions{padding:11px 13px}
   .contact-modal-actions{flex-wrap:wrap}
   .contact-modal-actions>span{display:none}
+}
+
+.contact-page{gap:clamp(30px,5vw,58px);padding-bottom:50px}
+.contact-page-heading h2{color:#51242e;font-size:clamp(30px,3vw,40px);letter-spacing:-1px}
+.contact-page-heading>div:first-child>p:last-child{font-size:14px;line-height:1.8}
+.contact-eyebrow{font-size:10px;letter-spacing:1.35px}
+.contact-hero{grid-template-columns:minmax(0,1.08fr) minmax(320px,.92fr);min-height:430px;padding:clamp(30px,5vw,58px);border:1px solid #e6d5cd;border-radius:28px 28px 28px 7px;background:radial-gradient(circle at 85% 15%,rgba(231,173,104,.2),transparent 25%),linear-gradient(112deg,#fffdfa 0%,#fbf3ee 58%,#f2e6df 100%);color:#322e33;box-shadow:0 20px 48px rgba(62,41,38,.09)}
+.contact-hero-kicker{color:#9e4b39;font-size:10px}
+.contact-hero h1{max-width:620px;color:#4a2630;font-size:clamp(42px,5vw,64px);letter-spacing:-2.1px;line-height:1.04}
+.contact-hero h1 em{color:#a84937}
+.contact-hero-copy>p{color:#5d6269;font-size:14px;line-height:1.85}
+.contact-hero-link{color:#832d3b;font-size:13px}
+.contact-hero-location{display:flex;align-items:flex-start;gap:10px;margin-top:22px;padding-top:16px;border-top:1px solid #e7d8d1;color:#8f3940}
+.contact-hero-location>span{display:grid;gap:3px}
+.contact-hero-location b{color:#49373a;font-size:12px}
+.contact-hero-location small{color:#667078;font-size:11px;line-height:1.55}
+.contact-hero-promise{margin-top:13px;color:#6d6666;font-size:10px}
+.contact-hero-promise svg{color:#9a7741}
+.contact-hero-art{min-height:310px;border:1px solid rgba(255,255,255,.7);border-radius:48% 48% 42% 42%;background:radial-gradient(circle at 50% 48%,rgba(255,255,255,.92),rgba(255,255,255,.28) 48%,transparent 71%)}
+.contact-art-orbit{border-color:rgba(116,56,59,.2)}
+.orbit-a{width:min(330px,96%);height:235px}
+.orbit-b{width:min(250px,73%);height:178px}
+.contact-art-center{width:142px;height:142px;border:1px solid #fff;border-radius:42px;background:linear-gradient(145deg,#fff,#f8d7b6 55%,#e6a17d);color:#7b2939;box-shadow:0 25px 48px rgba(80,43,38,.2),inset 0 2px 3px #fff;transform:rotate(-8deg) perspective(500px) rotateY(-12deg)}
+.contact-art-node{width:54px;height:54px;border-color:#fff;border-radius:18px;background:linear-gradient(145deg,#fff,#f7e9dd);color:#812f3d;box-shadow:0 15px 26px rgba(80,43,38,.15)}
+.node-a{top:9%;right:13%}
+.node-b{bottom:13%;left:10%}
+.node-c{right:4%;bottom:16%;background:linear-gradient(145deg,#fff4df,#f0c983);color:#795b23}
+.contact-art-caption{top:13%;left:0;border-color:#e4d7d0;background:rgba(255,255,255,.92);color:#58434a;box-shadow:0 8px 18px rgba(80,43,38,.08);font-size:9px}
+.contact-art-caption span{background:#bd7348}
+.contact-section-heading h2,.contact-office-copy h2{font-size:clamp(24px,2.4vw,32px);letter-spacing:-.7px}
+.contact-section-heading>p{font-size:12px;line-height:1.75}
+.contact-personnel-section,.contact-services-section,.contact-directory-section{gap:22px}
+.contact-lead-grid{gap:17px}
+.contact-profile-card{display:grid;grid-template-columns:minmax(125px,.68fr) minmax(0,1.32fr);min-width:0;border:1px solid #e7ded9;border-radius:22px 22px 22px 7px;box-shadow:0 16px 34px rgba(54,39,37,.07);transition:transform .2s ease,box-shadow .2s ease}
+.contact-profile-card:hover{transform:translateY(-3px);box-shadow:0 21px 42px rgba(54,39,37,.11)}
+.captain-card{border-top:3px solid #87313e}
+.nurse-card{border-top:3px solid #bd7047}
+.contact-profile-top,.nurse-top{display:grid;align-content:space-between;justify-items:start;gap:16px;min-height:100%;padding:20px;background:linear-gradient(155deg,#f9eeea,#f2e1dc)}
+.nurse-top{background:linear-gradient(155deg,#fbf2e8,#efe6d9)}
+.contact-person-photo{width:clamp(88px,9vw,132px);height:clamp(112px,12vw,164px);border:3px solid rgba(255,255,255,.9);border-radius:26px 26px 26px 7px;box-shadow:0 12px 25px rgba(65,34,32,.16)}
+.photo-placeholder{background:linear-gradient(145deg,#fff8f2,#e9d8d4);color:#84333d}
+.contact-role-label{padding:7px 9px;border-radius:8px;font-size:8px}
+.contact-profile-body{gap:11px;padding:23px}
+.contact-profile-kicker{font-size:9px}
+.contact-profile-body h3{font-size:clamp(18px,1.6vw,23px);letter-spacing:-.4px}
+.contact-profile-position{font-size:12px}
+.contact-nurse-description{font-size:11px;line-height:1.75}
+.contact-profile-meta{gap:9px;margin-top:7px}
+.contact-profile-meta>span{font-size:11px}
+.contact-profile-meta svg{color:#a54c3f}
+.contact-profile-actions{gap:7px;margin-top:9px}
+.contact-call-button,.contact-email-button,.contact-link-button{min-height:38px;padding:9px 11px;border-radius:9px;font-size:10px}
+.contact-bhw-heading{margin-top:15px;padding-bottom:13px;border-bottom:1px solid #e7ded9}
+.contact-bhw-heading h3{font-size:22px;letter-spacing:-.4px}
+.contact-bhw-heading>span{font-size:11px}
+.contact-bhw-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:0 24px;border-top:1px solid #e7ded9}
+.contact-bhw-card{grid-template-columns:66px minmax(0,1fr);grid-template-rows:auto auto;gap:9px 14px;padding:18px 8px;border:0;border-bottom:1px solid #e7ded9;border-radius:0;background:transparent;box-shadow:none}
+.contact-bhw-photo{grid-column:1;grid-row:1 / span 2;width:64px;height:76px;border:2px solid #fff;border-radius:19px 19px 19px 5px;background:#f0e2dc;box-shadow:0 8px 18px rgba(65,34,32,.1)}
+.contact-bhw-copy{grid-column:2;grid-row:1}
+.contact-bhw-copy .contact-profile-kicker{font-size:8px}
+.contact-bhw-copy h4{margin:4px 0;font-size:14px}
+.contact-bhw-copy>p:last-child{font-size:10px}
+.contact-bhw-footer{grid-column:2;grid-row:2;align-items:center;padding-top:8px}
+.contact-bhw-footer>span{font-size:10px}
+.contact-bhw-footer>div{display:flex;flex-wrap:wrap;gap:7px}
+.contact-bhw-footer>a{padding:7px 9px;border-radius:8px}
+.contact-office-section{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,4vw,44px);padding:clamp(22px,4vw,42px);border:0;border-radius:26px 26px 26px 7px;background:linear-gradient(118deg,#f5efea,#fcf8f4 58%,#eee5df);box-shadow:0 15px 35px rgba(54,39,37,.06)}
+.contact-office-copy{align-content:center;gap:15px}
+.contact-office-copy h2{color:#4b2730}
+.contact-office-lead{font-size:12px;line-height:1.75}
+.contact-office-facts{gap:13px;margin-top:7px}
+.office-fact-icon{width:38px;height:38px;border-radius:12px;background:#fff;color:#8d3640;box-shadow:0 6px 15px rgba(77,42,38,.08)}
+.contact-office-facts small{font-size:8px}
+.contact-office-facts b{font-size:11px}
+.contact-office-map{min-height:340px;border:7px solid #fff;border-radius:34px 34px 34px 8px;background:#ede7e2;box-shadow:0 18px 35px rgba(54,39,37,.13);transform:rotate(1deg)}
+.contact-office-map iframe{min-height:340px}
+.contact-map-placeholder{min-height:340px;background:radial-gradient(circle at 20% 30%,rgba(201,105,66,.14),transparent 24%),linear-gradient(135deg,#f7f2ef,#e7ddd6)}
+.contact-map-placeholder>span{width:68px;height:68px;border-radius:22px;background:#fff;color:#963c43;box-shadow:0 12px 25px rgba(67,38,34,.1)}
+.contact-map-placeholder b{font-size:14px}
+.contact-map-placeholder p{font-size:11px}
+.contact-map-directions{right:16px;bottom:16px;padding:10px 12px;border:1px solid #eee2db;border-radius:10px;font-size:10px}
+.contact-services-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:0 28px;border-top:1px solid #e7ded9}
+.contact-service-card{position:relative;display:grid;grid-template-columns:38px 48px minmax(0,1fr);grid-template-rows:auto auto;align-items:start;gap:8px 13px;min-height:142px;padding:22px 10px 18px;border:0;border-bottom:1px solid #e7ded9;border-radius:0;background:transparent;box-shadow:none;transition:background .18s ease}
+.contact-service-card:hover{transform:none;border-color:#e7ded9;background:#fff9f6;box-shadow:none}
+.contact-service-index{grid-column:1;grid-row:1;align-self:start;padding-top:5px;color:#aa6a52;font-size:11px;font-weight:800;letter-spacing:1px}
+.contact-service-icon{grid-column:2;grid-row:1;width:46px;height:46px;border:1px solid #eadbd3;border-radius:15px;background:#fff;color:#8f3540;box-shadow:0 8px 17px rgba(69,35,34,.07)}
+.contact-service-icon.orange{color:#a7582e}
+.contact-service-icon.blue{color:#566a93}
+.contact-service-icon.green{color:#477255}
+.contact-service-icon.gold{color:#91732c}
+.contact-service-copy{grid-column:3;grid-row:1;min-width:0}
+.contact-service-card h3{margin:0 0 5px;font-size:14px}
+.contact-service-card>p,.contact-service-copy>p{margin:0;color:#5c6770;font-size:10px;line-height:1.7}
+.contact-service-actions{grid-column:3;grid-row:2;display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0;padding:0}
+.contact-service-actions>a{display:inline-flex;min-height:34px;align-items:center;gap:6px;padding:6px 10px;border:1px solid #eadbd7;border-radius:999px;background:#fff;color:#85313d;font-size:10px;font-weight:700;line-height:1.2;text-decoration:none;transition:background .16s ease,border-color .16s ease,color .16s ease}
+.contact-service-actions>a:hover{border-color:#d6aaa2;background:#fff5f1;color:#702635}
+.contact-service-actions>a:focus-visible{outline:2px solid #9a4650;outline-offset:2px}
+.contact-service-actions>a.directory-action{border-color:#e9e4e1;background:#f8f6f4;color:#665d5a}
+.contact-service-actions>a.directory-action:hover{border-color:#d6aaa2;background:#fff5f1;color:#702635}
+.contact-directory-filters{grid-template-columns:minmax(240px,1.3fr) minmax(160px,.8fr) minmax(180px,.9fr) auto;padding:16px;border:1px solid #e7ded9;border-radius:16px;background:linear-gradient(110deg,#fff,#fbf7f4);box-shadow:0 10px 25px rgba(54,39,37,.05)}
+.contact-search,.contact-filter select{min-height:47px;border-color:#ddd2cd;border-radius:10px}
+.contact-search input,.contact-filter select{font-size:12px}
+.contact-directory-grid{grid-template-columns:1fr;gap:0;border-top:1px solid #e7ded9}
+.contact-directory-card{grid-template-columns:66px minmax(0,1fr) auto;gap:16px;padding:17px 8px;border:0;border-bottom:1px solid #e7ded9;border-radius:0;background:transparent;box-shadow:none}
+.contact-directory-avatar{width:62px;height:72px;border:0;border-radius:17px 17px 17px 5px;background:#f1e4df}
+.contact-directory-details h3{font-size:14px}
+.contact-directory-details p{font-size:10px}
+.contact-directory-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:7px}
+.contact-directory-call,.contact-directory-email{display:inline-flex;align-items:center;gap:6px;padding:9px 11px;border-radius:9px;background:#812b3a;color:#fff;font-size:10px;font-weight:700;text-decoration:none}
+.contact-directory-email{border:1px solid #e4d8d4;background:#fff;color:#653a41}
+.contact-directory-call:hover{background:#69232f}
+.contact-directory-email:hover{border-color:#c99591;background:#fff8f6}
+.contact-emergency{grid-template-columns:48px minmax(0,1fr) auto;gap:17px;padding:22px 25px;border:1px solid #ead4ca;border-radius:18px;background:linear-gradient(110deg,#fff8f2,#fff)}
+.contact-emergency-icon{width:48px;height:48px;border-radius:15px;background:#ffede1}
+.contact-emergency h2{font-size:18px}
+.contact-emergency p:not(.contact-eyebrow){font-size:11px;line-height:1.8}
+.contact-closing{display:grid;grid-template-columns:54px minmax(0,1fr) auto;align-items:center;gap:18px;padding:27px 30px;border:1px solid #5b2635;border-radius:21px 21px 21px 6px;background:radial-gradient(circle at 100% 0,rgba(233,153,95,.19),transparent 33%),linear-gradient(112deg,#4c1b2a,#782a39 66%,#8d3940);box-shadow:0 17px 38px rgba(65,20,34,.16)}
+.contact-closing-symbol{display:grid;width:52px;height:52px;place-items:center;border:1px solid rgba(255,255,255,.24);border-radius:17px;background:rgba(255,255,255,.1);color:#ffd0a5;transform:rotate(-6deg)}
+.contact-closing .contact-eyebrow{margin:0 0 4px;color:#ffca9b}
+.contact-closing h2{margin:0;color:#fff5ee;font-size:22px;letter-spacing:-.5px}
+.contact-closing>div:nth-child(2)>p:last-child{margin:5px 0 0;color:#efd8d4;font-size:11px;line-height:1.65}
+.contact-closing>a{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:12px 15px;border:1px solid rgba(255,255,255,.34);border-radius:10px;background:#fff8ef;color:#6d2535;font-size:11px;font-weight:700;text-decoration:none;transition:transform .18s ease,background .18s ease}
+.contact-closing>a:hover{transform:translateY(-2px);background:#fff}
+:global(.public-site.dark-mode .contact-hero){border-color:#3a4651;background:radial-gradient(circle at 85% 15%,rgba(231,173,104,.1),transparent 25%),linear-gradient(112deg,#202b35,#18232d 58%,#252930);color:#e5ebf2}
+:global(.app-shell.dark-mode .contact-hero){border-color:#3a4651;background:radial-gradient(circle at 85% 15%,rgba(231,173,104,.1),transparent 25%),linear-gradient(112deg,#202b35,#18232d 58%,#252930);color:#e5ebf2}
+:global(:is(.app-shell,.public-site).dark-mode .contact-hero h1),:global(:is(.app-shell,.public-site).dark-mode .contact-hero-location b){color:#f1e4e4}
+:global(:is(.app-shell,.public-site).dark-mode .contact-hero-copy>p),:global(:is(.app-shell,.public-site).dark-mode .contact-hero-location small),:global(:is(.app-shell,.public-site).dark-mode .contact-hero-promise){color:#c3ccd4}
+:global(:is(.app-shell,.public-site).dark-mode .contact-hero-location){border-color:#3a4651;color:#f0a2a3}
+:global(:is(.app-shell,.public-site).dark-mode .contact-hero-art){border-color:#3a4651;background:radial-gradient(circle at 50% 48%,rgba(255,255,255,.12),rgba(255,255,255,.03) 48%,transparent 71%)}
+:global(:is(.app-shell,.public-site).dark-mode .contact-profile-top),:global(:is(.app-shell,.public-site).dark-mode .nurse-top){background:linear-gradient(155deg,#30272d,#252b33)}
+:global(:is(.app-shell,.public-site).dark-mode .contact-bhw-grid),:global(:is(.app-shell,.public-site).dark-mode .contact-bhw-card),:global(:is(.app-shell,.public-site).dark-mode .contact-directory-grid),:global(:is(.app-shell,.public-site).dark-mode .contact-directory-card),:global(:is(.app-shell,.public-site).dark-mode .contact-services-grid),:global(:is(.app-shell,.public-site).dark-mode .contact-service-card){border-color:#3a4651}
+:global(:is(.app-shell,.public-site).dark-mode .contact-service-card:hover){background:#202b35}
+:global(:is(.app-shell,.public-site).dark-mode .contact-directory-email){border-color:#43515e;background:#202b35;color:#e0c3bd}
+:global(:is(.app-shell,.public-site).dark-mode .contact-directory-email:hover){background:#293643;color:#ffe0da}
+:global(:is(.app-shell,.public-site).dark-mode .contact-office-section){background:linear-gradient(118deg,#202b35,#18232d 58%,#242930)}
+:global(:is(.app-shell,.public-site).dark-mode .contact-office-copy h2){color:#f1e4e4}
+:global(:is(.app-shell,.public-site).dark-mode .contact-closing){border-color:#3a4651;background:radial-gradient(circle at 100% 0,rgba(233,153,95,.1),transparent 33%),linear-gradient(112deg,#20232c,#322630)}
+@media(max-width:1050px){
+  .contact-profile-card{grid-template-columns:minmax(112px,.6fr) minmax(0,1.4fr)}
+  .contact-profile-top{padding:17px}
+  .contact-directory-filters{grid-template-columns:minmax(210px,1fr) repeat(2,minmax(150px,.8fr))}
+}
+@media(max-width:760px){
+  .contact-hero{grid-template-columns:1fr;padding:32px}
+  .contact-hero-art{min-height:270px}
+  .contact-profile-card{grid-template-columns:125px minmax(0,1fr)}
+  .contact-bhw-grid,.contact-services-grid{grid-template-columns:1fr}
+  .contact-office-section{grid-template-columns:1fr}
+  .contact-directory-filters{grid-template-columns:1fr 1fr}
+  .contact-directory-card{grid-template-columns:60px minmax(0,1fr) auto}
+  .contact-closing{grid-template-columns:48px minmax(0,1fr)}
+  .contact-closing>a{grid-column:2;justify-self:start}
+}
+@media(max-width:540px){
+  .contact-page{gap:30px}
+  .contact-page-heading h2{font-size:29px}
+  .contact-hero{padding:25px 21px 18px;border-radius:22px 22px 22px 6px}
+  .contact-hero h1{font-size:clamp(36px,10vw,48px);letter-spacing:-1.5px}
+  .contact-hero-copy>p{font-size:12px}
+  .contact-hero-art{min-height:220px}
+  .contact-art-center{width:110px;height:110px}
+  .contact-art-node{width:45px;height:45px}
+  .contact-art-caption{font-size:8px}
+  .contact-profile-card{grid-template-columns:1fr}
+  .contact-profile-top,.nurse-top{grid-template-columns:90px minmax(0,1fr);align-items:center;min-height:0;padding:15px}
+  .contact-person-photo{grid-row:1;width:82px;height:96px;border-radius:20px 20px 20px 6px}
+  .contact-role-label{grid-column:2;grid-row:1;justify-self:start}
+  .contact-profile-body{padding:18px}
+  .contact-bhw-card{grid-template-columns:58px minmax(0,1fr);padding:15px 4px}
+  .contact-bhw-photo{width:55px;height:66px}
+  .contact-bhw-footer{align-items:flex-start;flex-direction:column;gap:9px}
+  .contact-office-section{gap:20px;padding:20px 16px}
+  .contact-office-map,.contact-office-map iframe,.contact-map-placeholder{min-height:240px}
+  .contact-services-grid{grid-template-columns:1fr}
+  .contact-service-card{grid-template-columns:30px 42px minmax(0,1fr);gap:8px 10px;padding:17px 3px}
+  .contact-service-icon{width:40px;height:40px}
+  .contact-service-copy{grid-column:3}
+  .contact-directory-filters{grid-template-columns:1fr}
+  .contact-search{grid-column:auto}
+  .contact-directory-card{grid-template-columns:50px minmax(0,1fr);gap:11px;padding:15px 4px}
+  .contact-directory-avatar{width:48px;height:58px}
+  .contact-directory-actions{grid-column:2;justify-content:flex-start}
+  .contact-emergency{grid-template-columns:40px minmax(0,1fr);gap:11px;padding:16px}
+  .contact-emergency-icon{width:40px;height:40px}
+  .contact-emergency-note{grid-column:2;justify-self:start}
+  .contact-closing{grid-template-columns:42px minmax(0,1fr);gap:12px;padding:20px}
+  .contact-closing-symbol{width:40px;height:40px}
+  .contact-closing h2{font-size:19px}
+  .contact-closing>a{grid-column:1/-1}
+}
+@media(prefers-reduced-motion:reduce){
+  .contact-page *,.contact-page *:before,.contact-page *:after{scroll-behavior:auto!important;transition:none!important;animation:none!important}
 }
 </style>

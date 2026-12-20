@@ -261,7 +261,6 @@ html.dark-mode .login-card .success-message {
   background: #fff9e9;
 }
 
-.app-shell.dark-mode .notification-button,
 .app-shell.dark-mode .menu-button,
 .app-shell.dark-mode .collapse-button,
 .app-shell.dark-mode .mobile-close {
@@ -269,27 +268,9 @@ html.dark-mode .login-card .success-message {
   background: transparent;
 }
 
-.app-shell.dark-mode .notification-button:hover,
 .app-shell.dark-mode .menu-button:hover,
 .app-shell.dark-mode .collapse-button:hover {
   background: #26323e;
-}
-
-.app-shell.dark-mode .notification-popover,
-.app-shell.dark-mode .notification-popover > header,
-.app-shell.dark-mode .notification-item {
-  color: #e5ebf2;
-  background: #18212b;
-  border-color: #2c3948;
-}
-
-.app-shell.dark-mode .notification-item.unread {
-  background: #30242a;
-}
-
-.app-shell.dark-mode .notification-item b,
-.app-shell.dark-mode .notification-popover > header b {
-  color: #eef2f7;
 }
 
 .app-shell.dark-mode .error-message {
@@ -680,12 +661,6 @@ html.dark-mode .login-card .success-message {
 
 .app-shell.dark-mode .drawer-backdrop {
   background: rgba(0, 0, 0, .66);
-}
-
-@media (max-width: 600px) {
-  .app-shell.dark-mode .notification-popover {
-    background: #18212b;
-  }
 }
 
 .app-shell.dark-mode button,

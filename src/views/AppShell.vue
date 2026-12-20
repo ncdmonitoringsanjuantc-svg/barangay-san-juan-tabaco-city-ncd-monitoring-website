@@ -2,14 +2,13 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import {
-  Activity, Bell, ChevronLeft, ChevronRight, CircleHelp, ClipboardList,
+  Activity, ChevronLeft, ChevronRight, CircleHelp, ClipboardList,
   HeartPulse, Info, LogOut, MapPinned, Menu, Moon, Settings, Sun, UserCog, UserRound, X,
 } from 'lucide-vue-next'
 import { useAuthStore } from '../stores/auth'
 import { useTheme } from '../composables/useTheme'
 import { getPersonalAvatarUrl } from '../services/profile'
 import { canAccessRolePath, roleNavigation } from '../roleAccess'
-import { fetchUserNotifications, markAllUserNotificationsRead, markUserNotificationRead, type UserNotification } from '../services/notifications'
 
 const route = useRoute()
 const router = useRouter()
@@ -18,13 +17,15 @@ const canManageUsers = computed(() => !auth.demoMode && auth.accountStatus === '
 const collapsed = ref(false)
 const mobileOpen = ref(false)
 const { darkMode, toggleTheme } = useTheme()
-const notificationsOpen = ref(false)
-const notifications = ref<UserNotification[]>([])
-const notificationError = ref('')
+const now = ref(new Date())
 const profilePictureUrl = ref('')
 const profilePictureError = ref('')
-let notificationTimer = 0
+let clockTimer = 0
 let profilePictureRequest = 0
+const dateFormatter = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric', year: 'numeric' })
+const timeFormatter = new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit', second: '2-digit' })
+const formattedDate = computed(() => dateFormatter.format(now.value))
+const formattedTime = computed(() => timeFormatter.format(now.value))
 const navItems = [
   { label: 'Dashboard', path: '/app', icon: Activity },
   { label: 'Health Map', path: '/app/health-map', icon: MapPinned },
@@ -57,54 +58,8 @@ const visibleNav = computed(() => {
 const title = computed(() => navItems.find(i => i.path === route.path)?.label || adminNav.find(i => i.path === route.path)?.label || 'Settings')
 const avatarInitials = computed(() => auth.profile.full_name.split(/\s+/).filter(Boolean).slice(0, 2).map(part => part[0]).join('').toUpperCase())
 const roleLabel = computed(() => auth.profile.role.replace(/_/g, ' '))
-const unreadCount = computed(() => notifications.value.filter(item => !item.read_at).length)
 function navigate(path: string) { mobileOpen.value = false; router.push(path) }
 async function logout() { await auth.logout(); router.push('/login') }
-
-async function loadNotifications() {
-  if (auth.demoMode || !auth.userId) {
-    notifications.value = []
-    return
-  }
-  try {
-    notifications.value = await fetchUserNotifications(auth.userId)
-    notificationError.value = ''
-  } catch (error) {
-    notificationError.value = error instanceof Error ? error.message : 'Could not load notifications.'
-  }
-}
-
-async function toggleNotifications() {
-  notificationsOpen.value = !notificationsOpen.value
-  if (notificationsOpen.value) await loadNotifications()
-}
-
-async function openNotification(item: UserNotification) {
-  if (!item.read_at) {
-    try {
-      await markUserNotificationRead(auth.userId, item.id)
-      notifications.value = notifications.value.map(notification => notification.id === item.id
-        ? { ...notification, read_at: new Date().toISOString() }
-        : notification)
-    } catch (error) {
-      notificationError.value = error instanceof Error ? error.message : 'Could not update notification status.'
-      return
-    }
-  }
-  notificationsOpen.value = false
-  if (item.route) navigate(item.route === '/' || item.route === '/dashboard' ? '/app' : item.route)
-}
-
-async function markAllRead() {
-  try {
-    await markAllUserNotificationsRead(auth.userId)
-    const now = new Date().toISOString()
-    notifications.value = notifications.value.map(item => item.read_at ? item : { ...item, read_at: now })
-    notificationError.value = ''
-  } catch (error) {
-    notificationError.value = error instanceof Error ? error.message : 'Could not mark notifications as read.'
-  }
-}
 
 async function loadProfilePicture() {
   const request = ++profilePictureRequest
@@ -132,14 +87,11 @@ function handleProfilePictureError() {
   profilePictureError.value = 'The saved profile picture could not be displayed.'
 }
 
-watch(() => route.fullPath, () => { notificationsOpen.value = false })
-watch(() => auth.userId, () => { void loadNotifications() })
 watch(() => [auth.userId, auth.profile.avatar_url, auth.isAuthenticated], () => { void loadProfilePicture() }, { immediate: true })
 onMounted(() => {
-  void loadNotifications()
-  notificationTimer = window.setInterval(() => { void loadNotifications() }, 60000)
+  clockTimer = window.setInterval(() => { now.value = new Date() }, 1000)
 })
-onBeforeUnmount(() => window.clearInterval(notificationTimer))
+onBeforeUnmount(() => window.clearInterval(clockTimer))
 </script>
 
 <template>
@@ -176,6 +128,10 @@ onBeforeUnmount(() => window.clearInterval(notificationTimer))
       <header class="topbar">
         <div class="topbar-left"><button class="menu-button" @click="mobileOpen=true"><Menu :size="21" /></button><button class="collapse-button" @click="collapsed=!collapsed"><ChevronLeft v-if="!collapsed" :size="18" /><ChevronRight v-else :size="18" /></button><div><small>Barangay Health Portal</small><h1>{{ title }}</h1></div></div>
         <div class="topbar-right">
+          <time class="live-clock" :datetime="now.toISOString()" aria-label="Current local date and time" aria-live="off">
+            <span class="live-clock-date">{{ formattedDate }}</span>
+            <span class="live-clock-time">{{ formattedTime }}</span>
+          </time>
           <button
             class="theme-toggle"
             type="button"
@@ -187,18 +143,6 @@ onBeforeUnmount(() => window.clearInterval(notificationTimer))
             <Sun v-if="darkMode" :size="19" />
             <Moon v-else :size="19" />
           </button>
-          <div class="notification-wrap">
-            <button class="notification-button" aria-label="Notifications" :aria-expanded="notificationsOpen" @click="toggleNotifications"><Bell :size="19" /><span v-if="unreadCount">{{ unreadCount > 99 ? '99+' : unreadCount }}</span></button>
-            <section v-if="notificationsOpen" class="notification-popover" aria-label="Notifications">
-              <header><b>Notifications</b><button v-if="unreadCount" class="text-button" @click="markAllRead">Mark all read</button></header>
-              <p v-if="notificationError" class="error-message">{{ notificationError }}</p>
-              <p v-else-if="auth.demoMode" class="notification-empty">Connect Supabase to load notifications.</p>
-              <p v-else-if="!notifications.length" class="notification-empty">You have no notifications.</p>
-              <button v-for="item in notifications" :key="item.id" class="notification-item" :class="{ unread: !item.read_at }" @click="openNotification(item)">
-                <b>{{ item.title }}</b><span>{{ item.body }}</span><time>{{ new Date(item.created_at).toLocaleString() }}</time>
-              </button>
-            </section>
-          </div>
           <button
             class="profile-button"
             :title="profilePictureError ? `Profile picture unavailable: ${profilePictureError}` : auth.profile.full_name"
@@ -255,6 +199,11 @@ onBeforeUnmount(() => window.clearInterval(notificationTimer))
 .app-shell.dark-mode .app-footer-brand{color:#f0e2e2}
 .app-shell.dark-mode .app-footer-brand small,.app-shell.dark-mode .app-footer-description,.app-shell.dark-mode .app-footer-bottom{color:#b4c0c9}
 .app-shell.dark-mode .app-footer-links a{color:#f1a4a5}
+.live-clock{display:grid;gap:2px;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.live-clock-date{color:var(--gray);font-size:9px;line-height:1.2}
+.live-clock-time{color:#364152;font-size:12px;font-weight:700;line-height:1.2}
+.app-shell.dark-mode .live-clock-date{color:#aab7c4}
+.app-shell.dark-mode .live-clock-time{color:#e5ebf2}
 @media(max-width:960px){
   .app-footer-main{grid-template-columns:minmax(140px,.8fr) minmax(150px,1fr)}
   .app-footer-links{grid-column:1/-1}
@@ -267,22 +216,17 @@ onBeforeUnmount(() => window.clearInterval(notificationTimer))
   .app-footer-links{grid-column:auto;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
   .app-footer-bottom{flex-direction:column;gap:6px}
 }
-.notification-wrap{position:relative}
 .avatar-picture{object-fit:cover;border:1px solid var(--border)}
-.notification-button span{width:auto;height:auto;min-width:16px;padding:1px 3px;border-radius:10px;font-size:8px;line-height:12px}
-.notification-popover{position:absolute;z-index:40;top:46px;right:0;width:min(360px,calc(100vw - 32px));max-height:420px;overflow:auto;background:#fff;border:1px solid var(--border);border-radius:12px;box-shadow:0 12px 36px rgba(37,37,37,.16)}
-.notification-popover>header{position:sticky;top:0;display:flex;justify-content:space-between;align-items:center;padding:12px 14px;background:#fff;border-bottom:1px solid var(--border);font-size:11px}
-.notification-popover .text-button{font-size:9px}
-.notification-item{width:100%;display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:11px 14px;border:0;border-bottom:1px solid var(--border);background:#fff;text-align:left}
-.notification-item.unread{background:#fff8f4}
-.notification-item b{font-size:10px}
-.notification-item span,.notification-item time,.notification-empty{font-size:9px;color:var(--gray);line-height:1.5}
-.notification-item time{align-self:flex-end}
-.notification-empty{padding:10px 14px}
-.notification-popover .error-message{margin:10px}
 .activity-log-warning{display:flex;align-items:center;gap:9px;margin:12px 20px 0;padding:10px 12px;border:1px solid #e8cfaa;border-radius:9px;background:#fff8e9;color:#75582c;font-size:11px}
 .activity-log-warning span{flex:1}
 .activity-log-warning button{display:grid;width:27px;height:27px;place-items:center;border:0;border-radius:6px;background:transparent;color:inherit;cursor:pointer}
 .app-shell.dark-mode .activity-log-warning{border-color:#5b4b30;background:#2b2618;color:#e4cfa0}
-@media(max-width:600px){.notification-popover{right:-50px}}
+@media(max-width:600px){
+  .topbar-left{min-width:0;gap:8px}
+  .topbar-left>div{min-width:0}
+  .topbar h1{overflow:hidden;font-size:13px;text-overflow:ellipsis;white-space:nowrap}
+  .topbar-right{flex-shrink:0}
+  .live-clock-date{font-size:8px}
+  .live-clock-time{font-size:10px}
+}
 </style>

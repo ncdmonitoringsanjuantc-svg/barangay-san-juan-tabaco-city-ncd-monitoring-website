@@ -1,10 +1,9 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { onMounted, ref, watch } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import {
   Activity, ArrowUpRight, Clock3, Mail, MapPin, Menu, Moon, Phone, Sun, X,
 } from 'lucide-vue-next'
-import { projectDevelopers, projectProponent } from '../content/projectInfo'
 import { fetchContactOffice, type ContactOffice } from '../services/contactDirectory'
 import { useAuthStore } from '../stores/auth'
 import { useTheme } from '../composables/useTheme'
@@ -13,57 +12,27 @@ const route = useRoute()
 const auth = useAuthStore()
 const menuOpen = ref(false)
 const { darkMode, toggleTheme } = useTheme()
-const activeSection = ref('home')
 const office = ref<ContactOffice | null>(null)
 const officeUnavailable = ref(false)
-const isLanding = computed(() => route.path === '/')
-const sections = [
-  { label: 'Home', id: 'home', path: '/' },
-  { label: 'About', id: 'about-preview', path: '/about' },
-  { label: 'NCD Information', id: 'ncd-preview', path: '/ncd-information' },
-  { label: 'Contact & Support', id: 'contact-preview', path: '/contact-support' },
+const navigationLinks = [
+  { label: 'Home', path: '/' },
+  { label: 'About', path: '/about' },
+  { label: 'NCD Information', path: '/ncd-information' },
+  { label: 'Contact & Support', path: '/contact-support' },
 ]
-let sectionObserver: IntersectionObserver | null = null
 
 function closeMenu() {
   menuOpen.value = false
 }
 
-function navigateToSection(id: string) {
-  closeMenu()
-  activeSection.value = id === 'home' ? 'home' : id
-  const behavior = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'
-  document.getElementById(id)?.scrollIntoView({ behavior, block: 'start' })
-}
-
-function isActive(section: typeof sections[number]) {
-  return isLanding.value
-    ? activeSection.value === section.id
-    : route.path === section.path
+function isActive(link: typeof navigationLinks[number]) {
+  return route.path === link.path
 }
 
 function phoneHref(number?: string | null) {
   if (!number?.trim()) return ''
   const sanitized = number.trim().replace(/[^\d+*#;,]/g, '')
   return /\d/.test(sanitized) ? `tel:${sanitized}` : ''
-}
-
-function trackLandingSections() {
-  sectionObserver?.disconnect()
-  sectionObserver = null
-  if (!isLanding.value || !('IntersectionObserver' in window)) return
-
-  sectionObserver = new IntersectionObserver((entries) => {
-    const visible = entries
-      .filter(entry => entry.isIntersecting)
-      .sort((left, right) => right.intersectionRatio - left.intersectionRatio)[0]
-    if (visible?.target.id) activeSection.value = visible.target.id
-  }, { rootMargin: '-24% 0px -58% 0px', threshold: [0, 0.15, 0.35, 0.6] })
-
-  for (const section of sections) {
-    const element = document.getElementById(section.id)
-    if (element) sectionObserver.observe(element)
-  }
 }
 
 async function loadOfficeDetails() {
@@ -76,19 +45,11 @@ async function loadOfficeDetails() {
   }
 }
 
-watch(() => route.path, async () => {
-  closeMenu()
-  if (isLanding.value) activeSection.value = 'home'
-  await nextTick()
-  trackLandingSections()
-})
+watch(() => route.path, () => closeMenu())
 
 onMounted(() => {
   void loadOfficeDetails()
-  trackLandingSections()
 })
-
-onBeforeUnmount(() => sectionObserver?.disconnect())
 </script>
 
 <template>
@@ -102,10 +63,14 @@ onBeforeUnmount(() => sectionObserver?.disconnect())
         </RouterLink>
         <div class="public-header-controls">
           <nav id="public-navigation" class="public-navigation" :class="{ open: menuOpen }" aria-label="Public navigation">
-            <template v-for="section in sections" :key="section.id">
-              <a v-if="isLanding" :href="`#${section.id}`" :class="{ active: isActive(section) }" :aria-current="isActive(section) ? 'page' : undefined" @click.prevent="navigateToSection(section.id)">{{ section.label }}</a>
-              <RouterLink v-else :to="section.path" :class="{ active: isActive(section) }" :aria-current="isActive(section) ? 'page' : undefined" @click="closeMenu">{{ section.label }}</RouterLink>
-            </template>
+            <RouterLink
+              v-for="link in navigationLinks"
+              :key="link.path"
+              :to="link.path"
+              :class="{ active: isActive(link) }"
+              :aria-current="isActive(link) ? 'page' : undefined"
+              @click="closeMenu"
+            >{{ link.label }}</RouterLink>
             <RouterLink v-if="auth.isAuthenticated" class="public-sign-in public-sign-in-mobile" to="/app" @click="closeMenu">Open system <ArrowUpRight :size="15" /></RouterLink>
             <RouterLink v-else class="public-sign-in public-sign-in-mobile" to="/login" @click="closeMenu">Sign In <ArrowUpRight :size="15" /></RouterLink>
           </nav>
@@ -148,21 +113,21 @@ onBeforeUnmount(() => sectionObserver?.disconnect())
           <RouterLink to="/about">About the System</RouterLink>
           <RouterLink to="/ncd-information">NCD Information</RouterLink>
           <RouterLink to="/contact-support">Contact &amp; Health Support</RouterLink>
+        </nav>
+        <nav class="public-footer-system" aria-label="System links">
+          <h2>System</h2>
           <RouterLink to="/login">Sign In</RouterLink>
+          <RouterLink :to="{ path: '/', hash: '#system-overview' }">System Overview</RouterLink>
+          <RouterLink :to="{ path: '/', hash: '#key-features' }">Key Features</RouterLink>
         </nav>
         <div class="public-footer-contact">
-          <h2>Contact Information</h2>
+          <h2>Location &amp; Contact</h2>
           <p><MapPin :size="16" />Barangay San Juan, Tabaco City, Albay</p>
           <p v-if="office?.is_published && office.address"><MapPin :size="16" />{{ office.address }}</p>
           <a v-if="office?.is_published && phoneHref(office.contact_number)" :href="phoneHref(office.contact_number)"><Phone :size="16" />{{ office.contact_number }}</a>
           <a v-if="office?.is_published && office.email" :href="`mailto:${office.email}`"><Mail :size="16" />{{ office.email }}</a>
           <p v-if="office?.is_published && office.office_hours"><Clock3 :size="16" />{{ office.office_hours }}</p>
           <p v-if="!office?.is_published">{{ officeUnavailable ? 'Verified office details are temporarily unavailable.' : 'Official contact details will appear when verified and published.' }}</p>
-        </div>
-        <div class="public-footer-project">
-          <h2>Project Team</h2>
-          <p><b>Proponent</b>{{ projectProponent.name }}</p>
-          <p><b>Developers</b>{{ projectDevelopers.map(person => person.name).join(' · ') }}</p>
         </div>
       </div>
       <div class="public-footer-bottom">
@@ -189,6 +154,7 @@ onBeforeUnmount(() => sectionObserver?.disconnect())
 .public-navigation>a:not(.public-sign-in){position:relative;padding:11px 0;color:#66585a;font-size:11px;font-weight:600;text-decoration:none;transition:color .18s ease}
 .public-navigation>a:not(.public-sign-in):hover,.public-navigation>a.active{color:#842d3c}
 .public-navigation>a.active:after{position:absolute;right:0;bottom:2px;left:0;height:2px;border-radius:2px;background:#a43b43;content:''}
+.public-site a:focus-visible{outline:2px solid #d98459;outline-offset:3px;border-radius:4px}
 .public-theme-toggle{display:grid;width:40px;height:40px;flex:none;place-items:center;border:1px solid #e8ded9;border-radius:10px;background:#fff;color:#66585a;transition:background .18s ease,border-color .18s ease,color .18s ease,transform .18s ease}
 .public-theme-toggle:hover{transform:translateY(-1px);border-color:#d4b4b0;background:#fff8f6;color:#762c3b}
 .public-theme-toggle:focus-visible,.public-menu-toggle:focus-visible{outline:2px solid #a43b43;outline-offset:2px}
@@ -198,25 +164,22 @@ onBeforeUnmount(() => sectionObserver?.disconnect())
 .public-menu-toggle{display:none;width:42px;height:42px;place-items:center;border:1px solid #e8ded9;border-radius:10px;background:#fff;color:#702638}
 .public-main{min-height:55vh}
 .public-footer{background:#451a27;color:#fff}
-.public-footer-main{display:grid;width:min(1240px,100%);grid-template-columns:1.35fr 1fr 1.2fr 1fr;gap:34px;margin:0 auto;padding:48px 26px 40px}
+.public-footer-main{display:grid;width:min(1240px,100%);grid-template-columns:1.35fr 1fr 1fr 1.2fr;gap:34px;margin:0 auto;padding:48px 26px 40px}
 .public-footer-lockup .public-brand-mark{background:#fff;color:#762c3b}
 .public-footer-lockup b{color:#fff}
 .public-footer-lockup small{color:#dec3c7;font-size:8px;letter-spacing:.3px}
 .public-footer-brand>p{max-width:320px;margin:17px 0 0;color:#e3cfd2;font-size:11px;line-height:1.8}
 .public-footer h2{margin:0 0 14px;color:#fff;font-size:12px}
-.public-footer-links,.public-footer-contact,.public-footer-project{display:flex;flex-direction:column;align-items:flex-start;gap:9px}
-.public-footer-links a,.public-footer-contact a,.public-footer-contact p,.public-footer-project p{display:flex;align-items:flex-start;gap:8px;margin:0;color:#e3cfd2;font-size:10px;line-height:1.65;text-decoration:none}
-.public-footer-links a:hover,.public-footer-contact a:hover{color:#fff}
+.public-footer-links,.public-footer-system,.public-footer-contact{display:flex;flex-direction:column;align-items:flex-start;gap:9px}
+.public-footer-links a,.public-footer-system a,.public-footer-contact a,.public-footer-contact p{display:flex;align-items:flex-start;gap:8px;margin:0;color:#e3cfd2;font-size:10px;line-height:1.65;text-decoration:none}
+.public-footer-links a:hover,.public-footer-system a:hover,.public-footer-contact a:hover{color:#fff}
 .public-footer-contact svg{flex:none;margin-top:1px;color:#f0a580}
-.public-footer-project p{display:grid;gap:2px}
-.public-footer-project b{color:#fff;font-size:9px}
 .public-footer-bottom{display:flex;width:min(1240px,100%);justify-content:space-between;gap:18px;margin:0 auto;padding:16px 26px 20px;border-top:1px solid #ffffff24;color:#cdb6ba;font-size:9px;line-height:1.6}
 .public-brand-copy small,.public-footer-lockup small{font-size:10px}
 .public-navigation>a:not(.public-sign-in),.public-sign-in{font-size:13px}
 .public-footer-brand>p{font-size:13px}
 .public-footer h2{font-size:14px}
-.public-footer-links a,.public-footer-contact a,.public-footer-contact p,.public-footer-project p{font-size:12px}
-.public-footer-project b{font-size:11px}
+.public-footer-links a,.public-footer-system a,.public-footer-contact a,.public-footer-contact p{font-size:12px}
 .public-footer-bottom{font-size:11px}
 @media(max-width:980px){
   .public-navigation{gap:16px}

@@ -216,6 +216,7 @@ function actionLabel(action: string) {
     ncd_record_updated: 'NCD record updated',
     ncd_record_archived: 'NCD record archived',
     ncd_record_restored: 'NCD record restored',
+    ncd_record_deleted: 'NCD record permanently deleted',
     ncd_record_verified: 'NCD record verified',
     ncd_record_returned: 'NCD record returned',
     role_assigned: 'Role assigned',

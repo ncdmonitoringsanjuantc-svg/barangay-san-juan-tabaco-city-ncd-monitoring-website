@@ -1,11 +1,5 @@
 import { supabase } from './supabase'
 
-export interface PersonalSettings {
-  email_notifications: boolean
-  health_alerts: boolean
-  theme: 'light' | 'dark'
-}
-
 function requireSupabase() {
   if (!supabase) throw new Error('Supabase is not configured. Profile changes are unavailable.')
   return supabase
@@ -56,31 +50,4 @@ export async function getPersonalAvatarUrl(path: string): Promise<string> {
   const { data, error } = await requireSupabase().storage.from('avatars').createSignedUrl(path, 3600)
   if (error) throw error
   return data.signedUrl
-}
-
-export async function getPersonalSettings(userId: string): Promise<PersonalSettings> {
-  const { data, error } = await requireSupabase()
-    .from('user_settings')
-    .select('email_notifications,health_alerts,theme')
-    .eq('user_id', userId)
-    .maybeSingle()
-  if (error) throw error
-  if (!data) throw new Error('Your personal settings record is missing. Contact your system administrator.')
-  if (data.theme !== 'light' && data.theme !== 'dark') throw new Error('Your saved appearance preference is invalid.')
-  return {
-    email_notifications: data.email_notifications,
-    health_alerts: data.health_alerts,
-    theme: data.theme,
-  }
-}
-
-export async function savePersonalSettings(userId: string, settings: PersonalSettings): Promise<void> {
-  const { data, error } = await requireSupabase()
-    .from('user_settings')
-    .update({ ...settings, updated_at: new Date().toISOString() })
-    .eq('user_id', userId)
-    .select('user_id')
-    .maybeSingle()
-  if (error) throw error
-  if (!data) throw new Error('Your settings were not saved because the settings record is missing.')
 }

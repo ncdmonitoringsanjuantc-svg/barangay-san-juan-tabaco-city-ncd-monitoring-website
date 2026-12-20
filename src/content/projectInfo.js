@@ -1,8 +1,8 @@
 export const projectProponent = {
-    name: 'Gilan Francheska Borlagdan',
+    name: 'Gilan Francheska B. Borlagdan',
     role: 'Project proponent',
     education: 'Bachelor of Science in Nursing',
-    initials: 'CB',
+    initials: 'GF',
     image: `${import.meta.env.BASE_URL}team/gilan-francheska-borlagdan-profile.jpg`,
 };
 export const projectDevelopers = [

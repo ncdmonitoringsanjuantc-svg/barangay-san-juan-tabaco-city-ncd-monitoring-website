@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import type { Component } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+import { RouterLink, useRoute, useRouter } from 'vue-router'
 import {
   Activity, Apple, Archive, ArrowLeft, ArrowRight, BookOpen, CalendarDays,
   Check, ChevronRight, Clock3, Dumbbell, Droplets, ExternalLink, Eye, EyeOff,
@@ -31,6 +31,7 @@ const router = useRouter()
 const auth = useAuthStore()
 const isAppView = computed(() => route.path.startsWith('/app/'))
 const informationPath = computed(() => isAppView.value ? '/app/ncd-information' : '/ncd-information')
+const contactPath = computed(() => isAppView.value ? '/app/contact-support' : '/contact-support')
 const isAdministrator = computed(() => auth.isAuthenticated
   && auth.accountStatus === 'active'
   && auth.profile.role === 'administrator'
@@ -157,6 +158,18 @@ const hasActiveFilters = computed(() => Boolean(
 const featuredArticles = computed(() => publishedArticles.value
   .filter(article => article.is_featured)
   .slice(0, 3))
+
+const educationalResources = computed(() => {
+  const references = new Map<string, HealthArticleReference>()
+  for (const article of publishedArticles.value) {
+    for (const reference of article.source_references) {
+      if (reference.url.startsWith('https://') && !references.has(reference.url)) {
+        references.set(reference.url, reference)
+      }
+    }
+  }
+  return Array.from(references.values()).slice(0, 6)
+})
 
 const recentArticles = computed(() => [...publishedArticles.value]
   .sort((left, right) => (right.published_at ?? right.created_at).localeCompare(left.published_at ?? left.created_at))
@@ -817,33 +830,27 @@ onBeforeUnmount(revokeLocalImagePreview)
       </section>
 
       <section class="ncd-understanding-section" aria-labelledby="ncd-understanding-title">
-        <div class="ncd-section-title">
-          <div>
-            <p class="eyebrow">A CLEARER PICTURE</p>
-            <h2 id="ncd-understanding-title">What influences NCD health?</h2>
-          </div>
-          <p class="ncd-understanding-intro">Understanding risks and taking small, informed steps can support healthier choices at every stage of life.</p>
+        <div class="ncd-understanding-editorial">
+          <p class="eyebrow">UNDERSTANDING NON-COMMUNICABLE DISEASES</p>
+          <h2 id="ncd-understanding-title">Long-term conditions.<br><em>Knowledge for healthier choices.</em></h2>
+          <p>NCDs are not passed from person to person. They include conditions that can last for a long time and may be influenced by a mix of personal, social, and environmental factors.</p>
+          <span class="ncd-understanding-note"><ShieldCheck :size="17" />Health guidance should be personal. Ask a qualified health professional about your needs.</span>
         </div>
         <div class="ncd-understanding-grid">
           <article class="ncd-understanding-card">
             <span class="ncd-understanding-icon risk"><Activity :size="23" /></span>
-            <div><h3>Causes and risk factors</h3><p>NCD risk can be shaped by age, family history, existing health conditions, and the environment around us.</p></div>
+            <div><h3>Many influences</h3><p>Age, family history, existing conditions, and the environment can shape health risks.</p></div>
             <span class="ncd-understanding-caption">Not every risk can be changed</span>
           </article>
           <article class="ncd-understanding-card">
             <span class="ncd-understanding-icon habits"><Apple :size="23" /></span>
-            <div><h3>Everyday habits</h3><p>Tobacco use, too little movement, unhealthy eating patterns, and harmful alcohol use can affect long-term health.</p></div>
-            <span class="ncd-understanding-caption">Small changes can add up</span>
+            <div><h3>Everyday choices</h3><p>Tobacco use, limited movement, unhealthy eating patterns, and harmful alcohol use affect long-term health.</p></div>
+            <span class="ncd-understanding-caption">Support can make change easier</span>
           </article>
           <article class="ncd-understanding-card">
             <span class="ncd-understanding-icon detection"><Search :size="23" /></span>
-            <div><h3>Why early detection matters</h3><p>Some conditions have few early signs. Checkups and appropriate screening can help identify health changes sooner.</p></div>
-            <span class="ncd-understanding-caption">Ask what checks are right for you</span>
-          </article>
-          <article class="ncd-understanding-card">
-            <span class="ncd-understanding-icon care"><ShieldCheck :size="23" /></span>
-            <div><h3>Prevention and ongoing care</h3><p>Healthy routines, recommended checkups, and following a care plan can help people manage their health over time.</p></div>
-            <span class="ncd-understanding-caption">Support is available</span>
+            <div><h3>Checkups matter</h3><p>Some conditions have few early signs. Ask a health professional which checkups are appropriate.</p></div>
+            <span class="ncd-understanding-caption">Choose trusted health guidance</span>
           </article>
         </div>
       </section>
@@ -925,17 +932,19 @@ onBeforeUnmount(revokeLocalImagePreview)
             <span>Disease categories will appear here when available.</span>
           </div>
           <div v-else class="ncd-disease-grid">
-            <button v-for="category in activeDiseaseCategories" :key="category.id" type="button" class="ncd-disease-card" @click="viewCategory(category)">
+            <button v-for="(category, index) in activeDiseaseCategories" :key="category.id" type="button" class="ncd-disease-card" :class="category.slug" @click="viewCategory(category)">
+              <span class="ncd-disease-index">0{{ index + 1 }}</span>
               <span class="ncd-disease-icon" :class="category.slug"><component :is="iconForCategory(category)" :size="24" /></span>
               <span class="ncd-disease-copy"><b>{{ category.name }}</b><small>{{ category.description || 'Read an overview, signs, prevention, and care guidance.' }}</small></span>
-              <span class="ncd-disease-card-action">View details <ArrowRight :size="15" /></span>
+              <span class="ncd-disease-card-action">Explore guide <ArrowRight :size="15" /></span>
             </button>
           </div>
         </section>
 
-        <section class="ncd-topic-section">
+        <section class="ncd-topic-section ncd-prevention-section">
           <div class="ncd-section-title">
-            <div><p class="eyebrow">PRACTICAL EVERYDAY GUIDANCE</p><h2>Popular health topics</h2></div>
+            <div><p class="eyebrow">PREVENTION &amp; HEALTHY LIVING</p><h2>Small steps, useful guidance</h2></div>
+            <span class="ncd-section-hint">Explore published guides by topic</span>
           </div>
           <div v-if="popularTopics.length" class="ncd-popular-grid">
             <button v-for="item in popularTopics" :key="item.category.id" type="button" class="ncd-popular-topic" @click="selectPopularTopic(item.category)">
@@ -971,7 +980,7 @@ onBeforeUnmount(revokeLocalImagePreview)
 
         <section class="ncd-topic-section ncd-recent-section">
           <div class="ncd-section-title">
-            <div><p class="eyebrow">LATEST LEARNING</p><h2>Recently published</h2></div>
+            <div><p class="eyebrow">HEALTH TIPS &amp; NEW LEARNING</p><h2>Recently published guides</h2></div>
           </div>
           <div v-if="!recentArticles.length" class="ncd-info-empty compact">
             <BookOpen :size="22" /><span>Published educational content will appear here.</span>
@@ -987,6 +996,27 @@ onBeforeUnmount(revokeLocalImagePreview)
               <span class="ncd-recent-action">Read article <ArrowRight :size="15" /></span>
             </button>
           </div>
+        </section>
+
+        <section class="ncd-resources-section" aria-labelledby="ncd-resources-title">
+          <div class="ncd-resources-intro">
+            <span class="ncd-resources-mark"><BookOpen :size="22" /></span>
+            <p class="eyebrow">LEARN FROM TRUSTED SOURCES</p>
+            <h2 id="ncd-resources-title">Educational resources</h2>
+            <p>These references are linked from published articles in the Information Center.</p>
+          </div>
+          <div v-if="educationalResources.length" class="ncd-resource-list">
+            <a v-for="reference in educationalResources" :key="reference.url" :href="reference.url" target="_blank" rel="noopener noreferrer">
+              <span>{{ reference.title }}</span><ExternalLink :size="15" />
+            </a>
+          </div>
+          <p v-else class="ncd-resource-empty">References will appear here as they are added to published articles.</p>
+        </section>
+
+        <section class="ncd-closing-section">
+          <div class="ncd-closing-icon"><HeartPulse :size="25" /></div>
+          <div><p class="eyebrow">HEALTH STARTS WITH GOOD INFORMATION</p><h2>Keep learning. Reach out when you need support.</h2><p>Explore the published guides or connect with local health personnel for community assistance.</p></div>
+          <RouterLink :to="contactPath">Contact &amp; Support <ArrowRight :size="16" /></RouterLink>
         </section>
       </template>
     </main>
@@ -1767,5 +1797,205 @@ onBeforeUnmount(revokeLocalImagePreview)
   .ncd-topic-section,.ncd-results-section{gap:15px}
   .ncd-understanding-section{gap:15px;padding:16px}
   .ncd-detail-layout{gap:16px}
+}
+
+.ncd-info{gap:clamp(30px,5vw,58px);padding-bottom:42px}
+.ncd-info-heading h2{font-size:clamp(29px,3vw,38px);letter-spacing:-1.1px}
+.ncd-info-subtitle{font-size:14px}
+.ncd-info-hero{grid-template-columns:minmax(0,1.15fr) minmax(300px,.85fr);min-height:430px;border:0;border-radius:28px 28px 28px 8px;background:radial-gradient(circle at 85% 15%,rgba(255,195,137,.28),transparent 25%),radial-gradient(circle at 8% 100%,rgba(217,107,74,.18),transparent 35%),linear-gradient(118deg,#471723 0%,#6b2334 55%,#8d3540 100%);box-shadow:0 24px 55px rgba(65,20,34,.2)}
+.ncd-hero-copy{padding:clamp(34px,5vw,64px)}
+.ncd-hero-kicker{padding:8px 11px;border:1px solid rgba(255,224,202,.28);border-radius:24px;background:rgba(255,255,255,.08);color:#ffd2af}
+.ncd-info-hero h1{max-width:620px;margin:20px 0 15px;color:#fff4ec;font-size:clamp(42px,5.3vw,68px);letter-spacing:-2.7px;line-height:1.04}
+.ncd-info-hero h1 em{color:#ffbc83}
+.ncd-hero-definition{max-width:570px;color:#f0d7d2;font-size:15px;line-height:1.9}
+.ncd-info-hero .ncd-hero-copy>p.ncd-hero-definition{color:#f0d7d2}
+.ncd-hero-definition strong{color:#fff3dc}
+.ncd-hero-definition em,.ncd-hero-examples{color:#ffbd8b}
+.ncd-hero-message{border-color:#f4a16d;background:rgba(255,255,255,.1);color:#fff0df}
+.ncd-info-hero .ncd-hero-copy>p.ncd-hero-message{color:#fff0df}
+.ncd-hero-message b{color:#ffd294}
+.ncd-hero-link{color:#ffe1c1}
+.ncd-hero-illustration{min-height:340px;color:#ffc18d}
+.ncd-hero-orbit{border-color:rgba(255,224,199,.24)}
+.orbit-one{width:min(360px,92%);height:250px}
+.orbit-two{width:min(275px,75%);height:190px}
+.ncd-hero-heart{width:178px;height:178px;border:1px solid rgba(255,255,255,.58);border-radius:54px;background:linear-gradient(145deg,#fff8ee,#f5c5a5 55%,#d9685d);color:#78263a;box-shadow:0 28px 55px rgba(32,8,21,.32),inset 0 2px 3px #fff;transform:rotate(-8deg) perspective(500px) rotateY(-12deg)}
+.ncd-hero-heart svg{filter:drop-shadow(0 5px 3px rgba(93,26,38,.22))}
+.ncd-hero-medical-card{right:1%;bottom:28px;border-color:rgba(255,255,255,.58);background:rgba(255,250,245,.94);box-shadow:0 18px 34px rgba(31,9,20,.25)}
+.ncd-hero-leaf{top:12%;right:13%;border:1px solid rgba(255,255,255,.7);background:#f8d69c;color:#6b6d3b;box-shadow:0 16px 28px rgba(31,9,20,.2)}
+.ncd-hero-fact{top:19%;left:0;max-width:185px;border-color:rgba(255,255,255,.6);background:rgba(255,249,241,.95);box-shadow:0 16px 28px rgba(31,9,20,.2)}
+.ncd-understanding-section{grid-template-columns:minmax(0,.86fr) minmax(0,1.14fr);align-items:stretch;gap:20px;padding:0;border:0;background:transparent;box-shadow:none}
+.ncd-understanding-editorial{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:13px;padding:clamp(25px,3.8vw,42px);border:1px solid #6c2738;border-radius:24px 24px 24px 7px;background:radial-gradient(circle at 100% 0,rgba(239,151,99,.17),transparent 34%),linear-gradient(145deg,#4d1a29,#742638);color:#fff}
+.ncd-understanding-editorial .eyebrow{margin:0;color:#ffca9d}
+.ncd-understanding-editorial h2{margin:0;color:#fff6ee;font-size:clamp(27px,3vw,39px);letter-spacing:-1.1px;line-height:1.15}
+.ncd-understanding-editorial h2 em{color:#ffbd83;font-style:normal}
+.ncd-understanding-editorial>p:not(.eyebrow){max-width:430px;margin:0;color:#ead3d2;font-size:13px;line-height:1.85}
+.ncd-understanding-note{display:flex;align-items:flex-start;gap:9px;margin-top:8px;padding-top:14px;border-top:1px solid rgba(255,255,255,.2);color:#ffdec3;font-size:11px;line-height:1.6}
+.ncd-understanding-note svg{flex:none;color:#f6b377}
+.ncd-understanding-grid{grid-template-columns:1fr;gap:0;align-content:stretch;border-top:1px solid #e8dfdc}
+.ncd-understanding-card{grid-template-columns:44px minmax(0,1fr);grid-template-rows:auto auto;align-items:start;gap:8px 14px;min-height:0;padding:19px 16px;border:0;border-bottom:1px solid #e8dfdc;border-radius:0;background:transparent}
+.ncd-understanding-icon{grid-row:1 / span 2;width:42px;height:42px;border-radius:14px}
+.ncd-understanding-card>div{align-self:start}
+.ncd-understanding-card h3{margin:0 0 4px;font-size:14px}
+.ncd-understanding-card p{font-size:11px}
+.ncd-understanding-caption{grid-column:2;padding-top:0;border:0;color:#98503f;font-size:9px}
+.ncd-search-panel{position:relative;grid-template-columns:minmax(240px,1.8fr) repeat(3,minmax(120px,1fr)) auto;padding:16px;border-color:#e4d8d3;border-radius:18px;background:linear-gradient(110deg,#fff,#fbf6f3);box-shadow:0 12px 30px rgba(66,39,34,.07)}
+.ncd-disease-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:15px}
+.ncd-disease-card{position:relative;grid-template-columns:56px minmax(0,1fr);grid-template-rows:1fr auto;align-items:center;gap:13px 15px;min-height:174px;padding:20px;border:1px solid color-mix(in srgb,var(--disease-accent,#8f303c) 18%,#e8dfdc);border-radius:20px 20px 20px 6px;background:linear-gradient(145deg,#fff,var(--disease-wash,#fbf0ef));box-shadow:0 13px 28px color-mix(in srgb,var(--disease-accent,#8f303c) 8%,transparent);transition:transform .2s ease,border-color .2s ease,box-shadow .2s ease}
+.ncd-disease-card:nth-child(3n+2){border-radius:20px 6px 20px 20px}
+.ncd-disease-card:nth-child(3n){border-radius:6px 20px 20px 20px}
+.ncd-disease-card.hypertension{--disease-accent:#873542;--disease-wash:#f8edef}
+.ncd-disease-card.diabetes{--disease-accent:#33777a;--disease-wash:#edf7f6}
+.ncd-disease-card.heart-disease{--disease-accent:#ad4149;--disease-wash:#fbefed}
+.ncd-disease-card.kidney-disease{--disease-accent:#56679a;--disease-wash:#f0f2fa}
+.ncd-disease-card.cancer{--disease-accent:#925b80;--disease-wash:#f8f0f6}
+.ncd-disease-card.chronic-respiratory-disease{--disease-accent:#4e7885;--disease-wash:#eef5f7}
+.ncd-disease-card:hover,.ncd-disease-card:focus-visible{transform:translateY(-5px);border-color:var(--disease-accent);box-shadow:0 20px 35px color-mix(in srgb,var(--disease-accent) 15%,transparent);outline:none}
+.ncd-disease-index{position:absolute;top:15px;right:17px;color:var(--disease-accent,#8f303c);font-size:31px;font-weight:800;letter-spacing:-1.5px;line-height:1;opacity:.22}
+.ncd-disease-icon{grid-column:1;grid-row:1;width:54px;height:54px;border:1px solid color-mix(in srgb,var(--disease-accent,#8f303c) 18%,white);border-radius:17px;background:color-mix(in srgb,var(--disease-accent,#8f303c) 11%,white);color:var(--disease-accent,#8f303c)}
+.ncd-disease-copy{grid-column:2;grid-row:1}
+.ncd-disease-copy b{font-size:16px}
+.ncd-disease-copy small{color:#58636d;font-size:11px}
+.ncd-disease-card-action{grid-column:2;grid-row:2;color:var(--disease-accent,#8f303c);font-size:11px}
+.ncd-prevention-section{padding:24px 0;border-top:1px solid #e5dcda;border-bottom:1px solid #e5dcda}
+.ncd-popular-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:0 20px}
+.ncd-popular-topic{position:relative;grid-template-areas:"icon title" "icon count" "action action";min-height:116px;padding:18px 8px;border:0;border-bottom:1px solid #e8dfdc;border-radius:0;background:transparent;box-shadow:none}
+.ncd-popular-topic:nth-child(3n+2),.ncd-popular-topic:nth-child(3n){border-radius:0}
+.ncd-popular-topic>span:first-child{width:44px;height:44px;border-radius:15px;background:#f8e9e9;color:#8f303c}
+.ncd-popular-topic:hover,.ncd-popular-topic:focus-visible{transform:translateY(-2px);border-color:#c99591;background:linear-gradient(100deg,#fff8f5,transparent);box-shadow:none;outline:none}
+.ncd-popular-topic b{font-size:12px}
+.ncd-popular-topic small{font-size:10px}
+.ncd-popular-action{font-size:10px}
+.ncd-featured-grid{grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr);grid-template-rows:repeat(2,minmax(150px,1fr));gap:13px}
+.ncd-featured-card{grid-template-columns:112px minmax(0,1fr);grid-template-rows:1fr;min-height:175px}
+.ncd-featured-card:first-child{grid-row:1 / span 2;grid-template-columns:1fr;grid-template-rows:minmax(210px,1fr) auto}
+.ncd-featured-card:nth-child(2){grid-template-columns:104px minmax(0,1fr)}
+.ncd-featured-card:nth-child(3){grid-template-columns:104px minmax(0,1fr)}
+.ncd-featured-art{min-height:0;background:radial-gradient(circle at 75% 25%,rgba(175,76,67,.16),transparent 40%),linear-gradient(135deg,#f8ebea,#fff)}
+.ncd-featured-copy{padding:18px}
+.ncd-recent-list{grid-template-columns:1fr;gap:0;border-top:1px solid #e8dfdc}
+.ncd-recent-card{display:grid;grid-template-columns:50px minmax(0,1fr) auto;min-height:0;padding:16px 10px;border:0;border-bottom:1px solid #e8dfdc;border-radius:0;background:transparent;box-shadow:none}
+.ncd-recent-card:hover{transform:none;border-color:#d6b3ad;background:#fff9f7;box-shadow:none}
+.ncd-recent-icon{width:46px;height:46px;background:#f8e9e9;color:#8f303c}
+.ncd-recent-meta{flex-direction:row;align-items:center}
+.ncd-recent-action{display:inline-flex}
+.ncd-resources-section{display:grid;grid-template-columns:minmax(220px,.8fr) minmax(0,1.2fr);gap:30px;align-items:center;padding:clamp(24px,4vw,40px);border:1px solid #e7d8d3;border-radius:24px 24px 24px 7px;background:linear-gradient(112deg,#fffaf7,#fff 64%,#f8eeea)}
+.ncd-resources-intro{display:grid;justify-items:start;gap:9px}
+.ncd-resources-mark{display:grid;width:48px;height:48px;place-items:center;border:1px solid #edcec1;border-radius:16px;background:#fff0e8;color:#963843;box-shadow:0 8px 18px rgba(89,41,26,.08);transform:rotate(-5deg)}
+.ncd-resources-intro .eyebrow{margin:0}
+.ncd-resources-intro h2{margin:0;color:#49242e;font-size:25px;letter-spacing:-.7px}
+.ncd-resources-intro>p:last-child{max-width:350px;margin:0;color:#59636d;font-size:12px;line-height:1.7}
+.ncd-resource-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 20px}
+.ncd-resource-list>a{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:56px;padding:10px 0;border-bottom:1px solid #e8dfdc;color:#5a3038;font-size:11px;font-weight:700;line-height:1.5;text-decoration:none}
+.ncd-resource-list>a svg{flex:none;color:#b24b38;transition:transform .18s ease}
+.ncd-resource-list>a:hover{color:#9e3b40}
+.ncd-resource-list>a:hover svg{transform:translate(2px,-2px)}
+.ncd-resource-empty{margin:0;padding:16px;border-left:2px solid #c17855;color:#66717a;font-size:12px;line-height:1.7}
+.ncd-closing-section{display:grid;grid-template-columns:54px minmax(0,1fr) auto;align-items:center;gap:19px;padding:27px 30px;border:1px solid #57202f;border-radius:20px 20px 20px 6px;background:radial-gradient(circle at 100% 0,rgba(227,139,92,.2),transparent 32%),linear-gradient(110deg,#461825,#722537 65%,#8b3540);box-shadow:0 17px 38px rgba(65,20,34,.16)}
+.ncd-closing-icon{display:grid;width:52px;height:52px;place-items:center;border:1px solid rgba(255,255,255,.25);border-radius:17px;background:rgba(255,255,255,.1);color:#ffc895;transform:rotate(-6deg)}
+.ncd-closing-section .eyebrow{margin:0 0 4px;color:#ffc895}
+.ncd-closing-section h2{margin:0;color:#fff5ee;font-size:21px;letter-spacing:-.5px}
+.ncd-closing-section>div:nth-child(2)>p:last-child{margin:5px 0 0;color:#efd8d4;font-size:11px;line-height:1.6}
+.ncd-closing-section>a{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:12px 15px;border:1px solid rgba(255,255,255,.35);border-radius:10px;background:#fff8f0;color:#6d2535;font-size:11px;font-weight:700;text-decoration:none;transition:transform .18s ease,background .18s ease}
+.ncd-closing-section>a:hover{transform:translateY(-2px);background:#fff}
+.ncd-detail-hero{grid-template-columns:minmax(0,1fr) 300px;min-height:300px;border:0;border-radius:25px 25px 25px 7px;background:radial-gradient(circle at 90% 15%,rgba(245,174,124,.24),transparent 30%),linear-gradient(115deg,#4d1a29,#762838 68%,#9a4042);box-shadow:0 18px 38px rgba(66,23,36,.16)}
+.ncd-detail-hero-copy{padding:clamp(28px,4vw,46px)}
+.ncd-category-pill{border-color:rgba(255,255,255,.3);background:rgba(255,255,255,.1);color:#ffd1aa}
+.ncd-detail-hero h1{color:#fff5ef;font-size:clamp(30px,4vw,48px);letter-spacing:-1.4px}
+.ncd-detail-hero-copy>p{color:#f0d9d4}
+.ncd-article-dates{color:#f0c9bd}
+.ncd-article-dates svg{color:#ffc28f}
+.ncd-detail-art{color:#ffc28f}
+.ncd-art-ring{border-color:rgba(255,232,210,.26)}
+.ncd-detail-art>span{border-color:rgba(255,255,255,.6);background:linear-gradient(145deg,#fff5e8,#f2b793);color:#762838;box-shadow:0 24px 42px rgba(27,8,19,.28);transform:rotate(7deg) perspective(500px) rotateY(-10deg)}
+.ncd-art-pulse{border:1px solid #fff;background:#fff3e8;color:#a33c42}
+.ncd-detail-section,.ncd-reference-section{border:0;border-left:3px solid #bd7356;border-bottom:1px solid #e8dfdc;border-radius:0;background:transparent;box-shadow:none}
+.ncd-detail-section:nth-child(even){border-left-color:#8c3845}
+.ncd-urgent-section{border-color:#d37d63;background:#fff8f4}
+.ncd-detail-layout{grid-template-columns:minmax(0,1fr) 280px;gap:26px}
+.ncd-aside-card,.ncd-aside-note{border-radius:17px}
+.ncd-aside-note{border-color:#ead8d0;background:linear-gradient(145deg,#fff7f0,#fff)}
+:global(:is(.app-shell,.public-site).dark-mode .ncd-understanding-section){background:transparent}
+:global(.app-shell.dark-mode .ncd-understanding-editorial){border-color:#563b42;background:radial-gradient(circle at 100% 0,rgba(246,151,92,.12),transparent 34%),linear-gradient(145deg,#20232c,#322630);color:#e6edf2}
+:global(.app-shell.dark-mode .ncd-understanding-editorial h2){color:#f1e4e4}
+:global(.app-shell.dark-mode .ncd-understanding-editorial>p:not(.eyebrow)),:global(.app-shell.dark-mode .ncd-understanding-note){color:#c8cbd0}
+:global(.app-shell.dark-mode .ncd-understanding-grid),:global(.app-shell.dark-mode .ncd-understanding-card){border-color:#3a4651}
+:global(.app-shell.dark-mode .ncd-understanding-card){background:transparent}
+:global(.app-shell.dark-mode .ncd-search-panel){border-color:#3a4651;background:#1a2530}
+:global(.app-shell.dark-mode .ncd-disease-index){color:#f0a2a3}
+:global(.app-shell.dark-mode .ncd-disease-icon){border-color:#43515e;background:#2c3540;color:#f0a2a3}
+:global(.app-shell.dark-mode .ncd-popular-topic){border-color:#3a4651;background:transparent}
+:global(.app-shell.dark-mode .ncd-popular-topic:hover){background:#202b35}
+:global(.app-shell.dark-mode .ncd-recent-card){border-color:#3a4651;background:transparent}
+:global(.app-shell.dark-mode .ncd-recent-card:hover){background:#202b35}
+:global(:is(.app-shell,.public-site).dark-mode .ncd-resources-section){border-color:#3a4651;background:linear-gradient(112deg,#202b35,#18232d 64%,#242930)}
+:global(:is(.app-shell,.public-site).dark-mode .ncd-resources-intro h2),:global(:is(.app-shell,.public-site).dark-mode .ncd-resource-list>a){color:#f1e4e4}
+:global(:is(.app-shell,.public-site).dark-mode .ncd-resources-intro>p:last-child),:global(:is(.app-shell,.public-site).dark-mode .ncd-resource-empty){color:#c0c8ce}
+:global(:is(.app-shell,.public-site).dark-mode .ncd-resource-list>a){border-color:#3a4651}
+:global(.app-shell.dark-mode .ncd-closing-section){border-color:#563b42;background:radial-gradient(circle at 100% 0,rgba(246,151,92,.12),transparent 32%),linear-gradient(110deg,#20232c,#322630)}
+:global(.app-shell.dark-mode .ncd-detail-hero){border-color:#563b42;background:radial-gradient(circle at 90% 15%,rgba(245,174,124,.1),transparent 30%),linear-gradient(115deg,#20232c,#322630)}
+:global(.app-shell.dark-mode .ncd-detail-section),:global(.app-shell.dark-mode .ncd-reference-section){border-color:#3a4651;background:transparent}
+:global(.app-shell.dark-mode .ncd-urgent-section){border-color:#754a47;background:#2c2528}
+:global(.app-shell.dark-mode .ncd-aside-note){border-color:#3a4651;background:#202b35}
+@media(max-width:1100px){
+  .ncd-understanding-section{grid-template-columns:1fr}
+  .ncd-understanding-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .ncd-search-panel{grid-template-columns:minmax(220px,1fr) repeat(2,minmax(130px,1fr))}
+  .ncd-featured-grid{grid-template-columns:1fr 1fr}
+  .ncd-featured-card:first-child{grid-row:span 2}
+  .ncd-detail-layout{grid-template-columns:minmax(0,1fr) 240px}
+}
+@media(max-width:760px){
+  .ncd-info-hero{grid-template-columns:1fr;min-height:0}
+  .ncd-hero-copy{padding:34px 30px 10px}
+  .ncd-hero-illustration{min-height:280px}
+  .ncd-disease-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .ncd-popular-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .ncd-resources-section{grid-template-columns:1fr;gap:20px}
+  .ncd-detail-layout{grid-template-columns:1fr}
+  .ncd-detail-aside{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:560px){
+  .ncd-info{gap:30px}
+  .ncd-info-heading{flex-direction:column}
+  .ncd-info-heading-actions{width:100%;flex-wrap:wrap}
+  .ncd-info-hero{border-radius:22px 22px 22px 6px}
+  .ncd-hero-copy{padding:28px 22px 4px}
+  .ncd-info-hero h1{font-size:clamp(36px,11vw,49px);letter-spacing:-1.8px}
+  .ncd-hero-definition{font-size:13px}
+  .ncd-hero-illustration{min-height:235px}
+  .ncd-hero-heart{width:138px;height:138px;border-radius:42px}
+  .ncd-hero-heart svg{width:68px;height:68px}
+  .ncd-hero-fact{top:9%;left:1%;max-width:145px;font-size:9px}
+  .ncd-hero-medical-card{right:0;bottom:14px}
+  .ncd-understanding-editorial{padding:24px 21px}
+  .ncd-understanding-editorial h2{font-size:30px}
+  .ncd-understanding-grid{grid-template-columns:1fr}
+  .ncd-understanding-card{padding:15px 4px}
+  .ncd-search-panel{grid-template-columns:1fr;padding:12px}
+  .ncd-main-search{grid-column:auto}
+  .ncd-disease-grid,.ncd-popular-grid,.ncd-featured-grid{grid-template-columns:1fr}
+  .ncd-disease-card{min-height:148px}
+  .ncd-popular-topic{min-height:96px}
+  .ncd-featured-card,.ncd-featured-card:first-child,.ncd-featured-card:nth-child(2),.ncd-featured-card:nth-child(3){grid-column:auto;grid-row:auto;grid-template-columns:88px minmax(0,1fr);grid-template-rows:1fr;min-height:165px}
+  .ncd-featured-card:first-child{grid-template-columns:1fr;grid-template-rows:170px auto}
+  .ncd-featured-copy{min-height:0;padding:14px}
+  .ncd-recent-card{grid-template-columns:42px minmax(0,1fr);gap:9px;padding:13px 3px}
+  .ncd-recent-action{display:none}
+  .ncd-recent-meta{align-items:flex-start;flex-direction:column;gap:4px}
+  .ncd-resource-list{grid-template-columns:1fr}
+  .ncd-closing-section{grid-template-columns:44px minmax(0,1fr);gap:12px;padding:20px}
+  .ncd-closing-icon{width:42px;height:42px}
+  .ncd-closing-section h2{font-size:18px}
+  .ncd-closing-section>a{grid-column:1/-1;justify-self:start}
+  .ncd-detail-hero{grid-template-columns:1fr;min-height:0}
+  .ncd-detail-hero-copy{padding:25px 22px 5px}
+  .ncd-detail-hero h1{font-size:32px}
+  .ncd-detail-art{min-height:190px}
+  .ncd-detail-art>span{width:90px;height:90px}
+  .ncd-detail-aside{grid-template-columns:1fr}
+}
+@media(prefers-reduced-motion:reduce){
+  .ncd-info *,.ncd-info *:before,.ncd-info *:after{scroll-behavior:auto!important;transition:none!important;animation:none!important}
 }
 </style>
