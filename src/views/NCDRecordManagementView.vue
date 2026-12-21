@@ -51,8 +51,9 @@ const filtersOpen = ref(false)
 const sortKey = ref<SortKey>('created_at')
 const sortDirection = ref<'asc' | 'desc'>('desc')
 const addedAtFormatter = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' })
-const diseaseOptions = computed(() => Array.from(new Set(records.value.map(record => record.disease_category)))
-  .sort((left, right) => left.localeCompare(right)))
+const diseaseOptions = computed(() => Array.from(new Set(records.value.flatMap(record =>
+  record.disease_category.split(',').map(category => category.trim()).filter(Boolean),
+))).sort((left, right) => left.localeCompare(right)))
 const purokOptions = computed(() => Array.from(new Set(records.value
   .map(record => record.purok)
   .filter((purok): purok is string => Boolean(purok))))
@@ -88,7 +89,9 @@ function filterAndSortRecords(source: NcdRecord[]) {
   return source
     .filter(record =>
       (showArchived.value ? record.status === 'archived' : record.status !== 'archived') &&
-      (!filters.disease || record.disease_category === filters.disease) &&
+      (!filters.disease || record.disease_category.split(',').some(category =>
+        category.trim().toLocaleLowerCase() === filters.disease.toLocaleLowerCase(),
+      )) &&
       (!filters.purok || record.purok === filters.purok))
     .sort((left, right) => {
       const leftValue = getSortValue(left, sortKey.value)

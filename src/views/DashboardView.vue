@@ -217,7 +217,7 @@ onBeforeUnmount(() => {
 
         <article class="health-panel">
           <header class="health-panel-heading">
-            <div><p class="eyebrow">TREATMENT OVERVIEW</p><h3>Top common maintenance</h3><p>Equivalent entries are grouped without case differences.</p></div>
+            <div><p class="eyebrow">TREATMENT OVERVIEW</p><h3>Top common maintenance</h3><p>Grouped by medication, regardless of strength or combination order.</p></div>
           </header>
           <ol v-if="summary.maintenanceDistribution.length" class="health-ranked-list">
             <li v-for="(entry, index) in summary.maintenanceDistribution" :key="entry.label" :title="`${entry.label}: ${countText(entry.value)} records`">

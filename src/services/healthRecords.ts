@@ -25,11 +25,14 @@ export interface NcdRecordInput {
   household_reference: string
   first_name: string
   last_name: string
-  disease_category: 'hypertension' | 'diabetes' | 'cardiovascular' | 'other'
+  disease_categories: NcdDiseaseCategory[]
+  other_disease_category: string
   purok: 'Purok 1' | 'Purok 2' | 'Purok 3' | 'Purok 4' | 'Purok 5' | 'Purok 6'
   birth_date: string
   maintenance: string
 }
+
+export type NcdDiseaseCategory = 'hypertension' | 'diabetes' | 'cardiovascular' | 'other'
 
 export interface MapHouseholdReference {
   source_id: string
@@ -70,6 +73,10 @@ function requireSupabase() {
   return supabase
 }
 
+function formatSupabaseError(error: { message: string; details?: string | null; hint?: string | null }) {
+  return [error.message, error.details, error.hint].filter(Boolean).join(' ')
+}
+
 function nestedOne<T>(value: T | T[] | null | undefined): T | null {
   if (!value) return null
   return Array.isArray(value) ? value[0] ?? null : value
@@ -86,8 +93,18 @@ export function validateNcdRecordInput(input: NcdRecordInput): string {
   }
   if (!input.first_name.trim() || input.first_name.trim().length > 100) return 'Enter a first name up to 100 characters.'
   if (!input.last_name.trim() || input.last_name.trim().length > 100) return 'Enter a last name up to 100 characters.'
-  if (!['hypertension', 'diabetes', 'cardiovascular', 'other'].includes(input.disease_category)) {
+  const validCategories: NcdDiseaseCategory[] = ['hypertension', 'diabetes', 'cardiovascular', 'other']
+  if (!input.disease_categories.length || input.disease_categories.some(category => !validCategories.includes(category))) {
     return 'Select a valid disease category.'
+  }
+  if (new Set(input.disease_categories).size !== input.disease_categories.length) {
+    return 'Select each disease category only once.'
+  }
+  if (input.disease_categories.includes('other')) {
+    const otherCategory = input.other_disease_category.trim()
+    if (!otherCategory || otherCategory.length > 100 || otherCategory.includes(',')) {
+      return 'Enter an Other disease category up to 100 characters without commas.'
+    }
   }
   if (!['Purok 1', 'Purok 2', 'Purok 3', 'Purok 4', 'Purok 5', 'Purok 6'].includes(input.purok)) {
     return 'Select a valid purok.'
@@ -240,7 +257,7 @@ export async function saveNcdRecord(
     .select('source_id,reference_no')
     .eq('reference_no', referenceNo)
     .maybeSingle()
-  if (pointError) throw pointError
+  if (pointError) throw new Error(formatSupabaseError(pointError))
 
   const values = {
     household_id: null,
@@ -248,7 +265,12 @@ export async function saveNcdRecord(
     household_reference: referenceNo,
     first_name: input.first_name.trim(),
     last_name: input.last_name.trim(),
-    disease_category: input.disease_category,
+    disease_category: [
+      ...input.disease_categories
+        .filter(category => category !== 'other')
+        .map(category => category),
+      ...(input.disease_categories.includes('other') ? [input.other_disease_category.trim().replace(/\s+/g, ' ')] : []),
+    ].join(', '),
     purok: input.purok,
     birth_date: input.birth_date,
     maintenance: input.maintenance.trim().replace(/\s+/g, ' '),
@@ -261,7 +283,15 @@ export async function saveNcdRecord(
     if (result.error.code === '23505') {
       throw new Error('This person already has an NCD record for that disease and household number.')
     }
-    throw result.error
+    if (
+      result.error.code === '23514'
+      && [result.error.message, result.error.details].some(message =>
+        message?.includes('ncd_records_map_patient_fields_check'),
+      )
+    ) {
+      throw new Error('The database needs migration 027_ncd_multi_disease_categories.sql to save multiple or custom disease categories.')
+    }
+    throw new Error(formatSupabaseError(result.error))
   }
   if (!result.data) throw new Error('The NCD record was not saved. Confirm your nurse account is active.')
   return { source_id: point?.source_id ?? null, reference_no: referenceNo }
