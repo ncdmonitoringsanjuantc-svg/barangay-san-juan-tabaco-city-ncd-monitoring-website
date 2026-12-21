@@ -493,6 +493,61 @@ onBeforeUnmount(() => {
 .save-button{border:1px solid var(--red);background:var(--red);color:#fff;box-shadow:0 4px 10px rgba(118,44,59,.16)}
 .save-button:hover:not(:disabled){transform:translateY(-1px);background:#5e202e}
 .cancel-button:disabled,.save-button:disabled,.editor-close:disabled{cursor:not-allowed;opacity:.58}
+:global(html.dark-mode .ncd-editor){border-color:#354252;background:#18212b;color:#e5ebf2}
+:global(html.dark-mode .ncd-editor .editor-header){border-color:#354350;background:linear-gradient(120deg,#1b2631 68%,#28242a)}
+:global(html.dark-mode .ncd-editor .editor-header .eyebrow){color:#f1a4a5}
+:global(html.dark-mode .ncd-editor .editor-header h2){color:#eef2f7}
+:global(html.dark-mode .ncd-editor .editor-subtitle){color:#a8b5c2}
+:global(html.dark-mode .ncd-editor .editor-close){border-color:#435363;background:#202e3a;color:#dce4ed}
+:global(html.dark-mode .ncd-editor .editor-close:hover:not(:disabled)){border-color:#75515b;background:#38232d;color:#f2a8a9}
+:global(html.dark-mode .ncd-editor .editor-section+ .editor-section){border-color:#354350}
+:global(html.dark-mode .ncd-editor .editor-section legend){color:#f0c4c6}
+:global(html.dark-mode .ncd-editor .field-label),
+:global(html.dark-mode .ncd-editor .editor-field){color:#dce4ed}
+:global(html.dark-mode .ncd-editor .editor-field>input),
+:global(html.dark-mode .ncd-editor .editor-field>select){border-color:#354252;background:#10171f;color:#e5ebf2;color-scheme:dark}
+:global(html.dark-mode .ncd-editor .editor-field>input::placeholder){color:#8492a2}
+:global(html.dark-mode .ncd-editor .editor-field>input:focus),
+:global(html.dark-mode .ncd-editor .editor-field>select:focus),
+:global(html.dark-mode .ncd-editor .birthdate-control:focus-within){border-color:#e5946d;box-shadow:0 0 0 3px rgba(229,148,109,.15)}
+:global(html.dark-mode .ncd-editor .household-status),
+:global(html.dark-mode .ncd-editor .field-hint){color:#a8b5c2}
+:global(html.dark-mode .ncd-editor .household-status.is-success){color:#93d4a7}
+:global(html.dark-mode .ncd-editor .household-status.is-error){color:#ffb4b9}
+:global(html.dark-mode .ncd-editor .household-status.is-pending){color:#f1ce6b}
+:global(html.dark-mode .ncd-editor .retry-lookup){color:#f1a4a5}
+:global(html.dark-mode .ncd-editor .category-info){color:#a8b5c2}
+:global(html.dark-mode .ncd-editor .category-value){border-color:#435363;background:#10171f}
+:global(html.dark-mode .ncd-editor .category-value:focus-within),
+:global(html.dark-mode .ncd-editor .category-dropdown.is-open .category-value){border-color:#e07b80;box-shadow:0 0 0 3px rgba(224,123,128,.14)}
+:global(html.dark-mode .ncd-editor .category-chip){border-color:#603b40;background:#38232d;color:#f2c5c8}
+:global(html.dark-mode .ncd-editor .category-chip:hover:not(:disabled)){border-color:#87535c;background:#493039}
+:global(html.dark-mode .ncd-editor .category-chip>svg:last-child){color:#d69ba1}
+:global(html.dark-mode .ncd-editor .category-placeholder){color:#a8b5c2}
+:global(html.dark-mode .ncd-editor .category-toggle){color:#dce4ed}
+:global(html.dark-mode .ncd-editor .category-toggle:hover:not(:disabled)){background:#38232d;color:#f2a8a9}
+:global(html.dark-mode .ncd-editor .category-menu){border-color:#435363;background:#1b2631;box-shadow:0 12px 26px rgba(0,0,0,.4)}
+:global(html.dark-mode .ncd-editor .disease-choice){color:#dce4ed}
+:global(html.dark-mode .ncd-editor .disease-choice:hover){background:#263341;color:#fff}
+:global(html.dark-mode .ncd-editor .disease-choice.is-checked){background:#38232d;color:#f2c5c8}
+:global(html.dark-mode .ncd-editor .disease-choice.tone-hypertension svg),
+:global(html.dark-mode .ncd-editor .category-chip.tone-hypertension .category-icon){color:#f08b94}
+:global(html.dark-mode .ncd-editor .disease-choice.tone-diabetes svg),
+:global(html.dark-mode .ncd-editor .category-chip.tone-diabetes .category-icon){color:#f39a75}
+:global(html.dark-mode .ncd-editor .disease-choice.tone-cardiovascular svg),
+:global(html.dark-mode .ncd-editor .category-chip.tone-cardiovascular .category-icon){color:#d997a8}
+:global(html.dark-mode .ncd-editor .disease-choice.tone-other svg),
+:global(html.dark-mode .ncd-editor .category-chip.tone-other .category-icon){color:#c6a3d1}
+:global(html.dark-mode .ncd-editor .birthdate-control){border-color:#354252;background:#10171f}
+:global(html.dark-mode .ncd-editor .birthdate-control>input[type="text"]){color:#e5ebf2}
+:global(html.dark-mode .ncd-editor .calendar-button){border-color:#354252;background:#202e3a;color:#f1a4a5}
+:global(html.dark-mode .ncd-editor .calendar-button:hover){background:#38232d}
+:global(html.dark-mode .ncd-editor .editor-error){border-color:#6e3239;background:#351c22;color:#ffb4b9}
+:global(html.dark-mode .ncd-editor .editor-footer){border-color:#354350;background:#1b2631}
+:global(html.dark-mode .ncd-editor .cancel-button){border-color:#435363;background:#202e3a;color:#dce4ed}
+:global(html.dark-mode .ncd-editor .cancel-button:hover:not(:disabled)){border-color:#586b7c;background:#293746}
+:global(html.dark-mode .ncd-editor .save-button){border-color:#96323e;background:#96323e;color:#fff;box-shadow:0 4px 10px rgba(0,0,0,.2)}
+:global(html.dark-mode .ncd-editor .save-button:hover:not(:disabled)){border-color:#ab3c49;background:#ab3c49}
 @media(max-width:640px){
   .ncd-editor-backdrop{place-items:center;padding:10px}
   .ncd-editor{width:100%;max-height:calc(100dvh - 20px);border-radius:15px}
