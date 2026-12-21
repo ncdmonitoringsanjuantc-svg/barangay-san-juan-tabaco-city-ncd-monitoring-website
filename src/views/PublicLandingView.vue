@@ -433,7 +433,7 @@ const systemBenefits: LandingCard[] = [
 .landing-section-heading>p:last-child{margin:11px 0 0;color:var(--land-copy);font-size:14px;line-height:1.8}
 .landing-overview .landing-section-heading,.landing-workflow .landing-section-heading{max-width:none;margin:0 0 28px;text-align:left}
 .landing-overview .landing-section-heading{margin-bottom:25px}
-.landing-features .landing-section-heading{max-width:880px;margin:0 auto 28px;text-align:left}
+.landing-features .landing-section-heading{max-width:880px;margin:0 0 28px;text-align:left}
 .landing-text-link{display:flex;width:max-content;align-items:center;gap:6px;margin:19px auto 0;color:#853340;font-size:13px;font-weight:700;text-decoration:none}
 .landing-text-link:hover{color:#b24b44}
 .landing-text-link:focus-visible,.landing-primary-button:focus-visible,.landing-secondary-button:focus-visible,.landing-cta>a:focus-visible{outline:3px solid #d38a4a;outline-offset:3px}
@@ -460,7 +460,7 @@ const systemBenefits: LandingCard[] = [
 .landing-feature-icon.red{background:#fae9e8;color:#a13d42}
 .landing-feature-icon.gold{background:#f8f1df;color:#a27a32}
 .landing-features{max-width:none;background:#faf6f3}
-.landing-feature-carousel{max-width:880px;margin:0 auto}
+.landing-feature-carousel{max-width:880px;margin:0}
 .landing-feature-carousel-window{position:relative;height:290px;overflow:hidden;outline:none;touch-action:pan-y}
 .landing-feature-carousel-window:focus-visible{outline:2px solid #d38a4a;outline-offset:3px}
 .landing-feature-slide{position:absolute;top:50%;left:50%;width:min(440px,calc(100% - 96px));height:222px;transform-origin:center;will-change:transform,opacity}

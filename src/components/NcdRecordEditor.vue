@@ -51,26 +51,20 @@ const normalizedHouseholdReference = computed(() => normalizeHouseholdReference(
 const matchedHousehold = computed(() => householdPoints.value.find(point =>
   point.reference_no.toUpperCase() === normalizedHouseholdReference.value,
 ))
-const existingUnmappedHousehold = computed(() =>
-  Boolean(
-    props.record
-    && !matchedHousehold.value
-    && normalizedHouseholdReference.value
-    && normalizeHouseholdReference(props.record.household_reference) === normalizedHouseholdReference.value,
-  ),
-)
 const householdStatus = computed(() => {
   const entered = form.household_reference.trim()
   if (householdPointsLoading.value) return { text: 'Checking authorized household map points…', tone: 'pending' }
   if (householdPointsError.value) return { text: `Could not verify household numbers: ${householdPointsError.value}`, tone: 'error' }
-  if (entered && existingUnmappedHousehold.value) return { text: 'This existing record has no matching authorized map point.', tone: 'pending' }
-  if (!householdPoints.value.length) return { text: 'No authorized household map points are available.', tone: 'error' }
-  if (!entered) return { text: `${householdPoints.value.length} authorized household numbers available.`, tone: 'neutral' }
+  if (!entered) {
+    return householdPoints.value.length
+      ? { text: `${householdPoints.value.length} authorized household numbers available.`, tone: 'neutral' }
+      : { text: 'No authorized map points are available. Records can still be saved without a map link.', tone: 'neutral' }
+  }
   if (!normalizedHouseholdReference.value) return { text: 'Enter a number (for example 1) or an identifier such as H-01.', tone: 'error' }
   if (matchedHousehold.value) return { text: `${matchedHousehold.value.reference_no} matches an authorized household.`, tone: 'success' }
-  return { text: `${normalizedHouseholdReference.value} was not found among the authorized household map points.`, tone: 'error' }
+  return { text: `${normalizedHouseholdReference.value} has no matching map point. You can still save it; it won't appear on the map.`, tone: 'pending' }
 })
-const canSaveHousehold = computed(() => Boolean(matchedHousehold.value || existingUnmappedHousehold.value))
+const canSaveHousehold = computed(() => Boolean(normalizedHouseholdReference.value))
 
 function normalizeHouseholdReference(value: string): string {
   const match = /^(?:H-)?(\d+)$/i.exec(value.trim())
@@ -189,9 +183,7 @@ function submit() {
     return
   }
   if (!canSaveHousehold.value) {
-    formError.value = householdStatus.value.tone === 'error'
-      ? householdStatus.value.text
-      : 'Select an authorized household map point.'
+    formError.value = householdStatus.value.text
     return
   }
   if (!form.disease_categories.length) {
