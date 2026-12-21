@@ -76,7 +76,8 @@ const pieBackground = computed(() => {
   if (position < 100) segments.push(`var(--health-track) ${position}% 100%`)
   return `conic-gradient(${segments.join(', ')})`
 })
-const maintenanceMaximum = computed(() => Math.max(1, ...(summary.value?.maintenanceDistribution.map(item => item.value ?? 0) ?? [])))
+const maintenanceRankings = computed(() => summary.value?.maintenanceDistribution.slice(0, 5) ?? [])
+const maintenanceMaximum = computed(() => Math.max(1, ...maintenanceRankings.value.map(item => item.value ?? 0)))
 
 async function loadSummary() {
   loading.value = true
@@ -217,13 +218,24 @@ onBeforeUnmount(() => {
 
         <article class="health-panel">
           <header class="health-panel-heading">
-            <div><p class="eyebrow">TREATMENT OVERVIEW</p><h3>Top common maintenance</h3><p>Grouped by medication, regardless of strength or combination order.</p></div>
+            <div><p class="eyebrow">TREATMENT OVERVIEW</p><h3>Top 5 maintenance medications</h3><p>Ranked by active records; strengths and combination order are normalized.</p></div>
           </header>
-          <ol v-if="summary.maintenanceDistribution.length" class="health-ranked-list">
-            <li v-for="(entry, index) in summary.maintenanceDistribution" :key="entry.label" :title="`${entry.label}: ${countText(entry.value)} records`">
+          <ol v-if="maintenanceRankings.length" class="health-ranked-list">
+            <li
+              v-for="(entry, index) in maintenanceRankings"
+              :key="entry.label"
+              :class="`rank-${index + 1}`"
+              :title="`${entry.label}: ${countText(entry.value)} records`"
+            >
               <span class="health-rank">{{ String(index + 1).padStart(2, '0') }}</span>
-              <div class="health-rank-content"><b>{{ entry.label }}</b><span><i :style="{ width: `${(entry.value ?? 0) / maintenanceMaximum * 100}%` }"></i></span></div>
-              <strong>{{ countText(entry.value) }}</strong>
+              <div class="health-rank-content">
+                <div class="health-rank-heading">
+                  <b>{{ entry.label }}</b>
+                  <span v-if="index === 0" class="health-rank-leader">Most common</span>
+                </div>
+                <span class="health-rank-track"><i :style="{ width: `${(entry.value ?? 0) / maintenanceMaximum * 100}%` }"></i></span>
+              </div>
+              <div class="health-rank-count"><strong>{{ countText(entry.value) }}</strong><small>records</small></div>
             </li>
           </ol>
           <p v-else class="health-empty">No maintenance entries are available.</p>
@@ -275,9 +287,25 @@ onBeforeUnmount(() => {
 .dashboard .health-highlight span{color:#98613d}
 .dashboard .health-highlight strong{color:#7d3e1e}
 .dashboard .health-highlight b{color:#806957}
-.dashboard .health-ranked-list li{border-color:#e8edf0}
-.dashboard .health-rank{color:#82919e}
-.dashboard .health-bar-track,.dashboard .health-rank-content>span{background:#edf2f4}
+.dashboard .health-ranked-list{gap:4px}
+.dashboard .health-ranked-list li{grid-template-columns:34px minmax(0,1fr) 64px;gap:12px;min-height:62px;padding:8px 9px;border:0;border-bottom:1px solid #e8edf0;border-radius:9px;transition:background .15s ease}
+.dashboard .health-ranked-list li:hover{background:#f8fafb}
+.dashboard .health-ranked-list li.rank-1{background:linear-gradient(100deg,#fff9e9 0%,#fffdfa 72%)}
+.dashboard .health-rank{display:grid;width:29px;height:29px;place-items:center;border:1px solid #e4e9ec;border-radius:9px;background:#f4f6f7;color:#788693;font-size:10px;font-weight:700;font-variant-numeric:tabular-nums}
+.dashboard .health-ranked-list li.rank-1 .health-rank{border-color:#ead59b;background:#fff0c2;color:#8b6817}
+.dashboard .health-ranked-list li.rank-2 .health-rank{border-color:#dbe0e4;background:#edf0f2;color:#596a77}
+.dashboard .health-ranked-list li.rank-3 .health-rank{border-color:#ead4c6;background:#f7e8dc;color:#966044}
+.dashboard .health-rank-content{gap:8px}
+.dashboard .health-rank-heading{display:flex;min-width:0;align-items:center;justify-content:space-between;gap:8px}
+.dashboard .health-rank-content .health-rank-heading>b{overflow:hidden;color:#263c4b;font-size:11px;font-weight:650;text-overflow:ellipsis;white-space:nowrap}
+.dashboard .health-rank-leader{flex:none;padding:3px 6px;border-radius:20px;background:#fff0c2;color:#866313;font-size:8px;font-weight:700;letter-spacing:.25px;text-transform:uppercase}
+.dashboard .health-rank-content .health-rank-track{height:6px;overflow:hidden;border-radius:9px;background:#eaf0f3}
+.dashboard .health-rank-content i{background:linear-gradient(90deg,#9cbfd1,#467b9e);transition:width .35s ease}
+.dashboard .health-ranked-list li.rank-1 .health-rank-content i{background:linear-gradient(90deg,#c2943c,#8b6817)}
+.dashboard .health-rank-count{display:grid;justify-items:end;gap:2px}
+.dashboard .health-rank-count>strong{color:#263c4b;font-size:14px;font-variant-numeric:tabular-nums}
+.dashboard .health-rank-count>small{color:#83909b;font-size:8px}
+.dashboard .health-bar-track{background:#edf2f4}
 .dashboard .health-empty{color:#758492}
 @media(max-width:900px){.dashboard .welcome-panel{align-items:flex-start;flex-direction:column}.dashboard-quick-area{justify-items:start;max-width:none;width:100%}.dashboard .quick-actions{justify-content:flex-start}.dashboard .quick-actions button:not(.bright){display:inline-flex}}
 @media(max-width:1100px){.dashboard .health-summary-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -314,11 +342,20 @@ onBeforeUnmount(() => {
 :global(.app-shell.dark-mode .dashboard .health-bar-row>strong),
 :global(.app-shell.dark-mode .dashboard .health-chart-legend span),
 :global(.app-shell.dark-mode .dashboard .health-chart-legend b),
-:global(.app-shell.dark-mode .dashboard .health-rank-content>b),
-:global(.app-shell.dark-mode .dashboard .health-ranked-list li>strong){color:#dce4ed}
+:global(.app-shell.dark-mode .dashboard .health-rank-heading>b),
+:global(.app-shell.dark-mode .dashboard .health-rank-count>strong){color:#dce4ed}
 :global(.app-shell.dark-mode .dashboard .health-bar-track),
-:global(.app-shell.dark-mode .dashboard .health-rank-content>span){background:#293746}
+:global(.app-shell.dark-mode .dashboard .health-rank-content .health-rank-track){background:#293746}
 :global(.app-shell.dark-mode .dashboard .health-ranked-list li){border-color:#2c3948}
+:global(.app-shell.dark-mode .dashboard .health-ranked-list li:hover){background:#1b2835}
+:global(.app-shell.dark-mode .dashboard .health-ranked-list li.rank-1){background:linear-gradient(100deg,#342e1c 0%,#1d2833 82%)}
+:global(.app-shell.dark-mode .dashboard .health-rank){border-color:#435363;background:#202e3a;color:#c4cfda}
+:global(.app-shell.dark-mode .dashboard .health-ranked-list li.rank-1 .health-rank){border-color:#786236;background:#493b20;color:#f1ce6b}
+:global(.app-shell.dark-mode .dashboard .health-ranked-list li.rank-2 .health-rank){border-color:#46515c;background:#303b46;color:#d4dde5}
+:global(.app-shell.dark-mode .dashboard .health-ranked-list li.rank-3 .health-rank){border-color:#62483a;background:#3c2d27;color:#e3b18d}
+:global(.app-shell.dark-mode .dashboard .health-rank-leader){background:#493b20;color:#f1ce6b}
+:global(.app-shell.dark-mode .dashboard .health-rank-count>small){color:#a4b0bf}
+:global(.app-shell.dark-mode .dashboard .health-ranked-list li.rank-1 .health-rank-content i){background:linear-gradient(90deg,#d2b45e,#967a31)}
 :global(.app-shell.dark-mode .dashboard .health-empty){color:#a4b0bf}
 :global(.app-shell.dark-mode .dashboard .health-donut>div){background:#151e28}
 </style>

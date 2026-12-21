@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import {
-  Archive, ArchiveRestore, ArrowDown, ArrowUp, ArrowUpDown, ClipboardList, FileSpreadsheet, Filter,
-  Pencil, Plus, RefreshCw, RotateCcw, Search, Trash2,
+  Archive, ArchiveRestore, ArrowDown, ArrowUp, ArrowUpDown, ChevronLeft, ChevronRight, ClipboardList,
+  FileSpreadsheet, Filter, Pencil, Plus, RefreshCw, RotateCcw, Search, Trash2,
 } from 'lucide-vue-next'
 import NcdRecordEditor from '../components/NcdRecordEditor.vue'
 import { useAuthStore } from '../stores/auth'
@@ -50,6 +50,8 @@ const filters = reactive({ disease: '', purok: '' })
 const filtersOpen = ref(false)
 const sortKey = ref<SortKey>('created_at')
 const sortDirection = ref<'asc' | 'desc'>('desc')
+const page = ref(1)
+const pageSize = ref(25)
 const addedAtFormatter = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' })
 const diseaseOptions = computed(() => Array.from(new Set(records.value.flatMap(record =>
   record.disease_category.split(',').map(category => category.trim()).filter(Boolean),
@@ -107,6 +109,21 @@ function filterAndSortRecords(source: NcdRecord[]) {
 }
 
 const filteredRecords = computed(() => filterAndSortRecords(records.value))
+const pageCount = computed(() => Math.max(1, Math.ceil(filteredRecords.value.length / pageSize.value)))
+const resultStart = computed(() => filteredRecords.value.length ? (page.value - 1) * pageSize.value + 1 : 0)
+const resultEnd = computed(() => Math.min(page.value * pageSize.value, filteredRecords.value.length))
+const paginatedRecords = computed(() =>
+  filteredRecords.value.slice((page.value - 1) * pageSize.value, page.value * pageSize.value),
+)
+
+function changePage(nextPage: number) {
+  if (nextPage < 1 || nextPage > pageCount.value) return
+  page.value = nextPage
+}
+
+function changePageSize() {
+  page.value = 1
+}
 
 function formatAddedAt(value: string) {
   const date = new Date(value)
@@ -170,6 +187,7 @@ function clearFilters() {
   filters.disease = ''
   filters.purok = ''
   showArchived.value = false
+  page.value = 1
 }
 
 async function loadRecords() {
@@ -295,6 +313,12 @@ async function confirmRestore() {
 let searchTimer = 0
 let realtimeTimer = 0
 let unsubscribe: (() => void) | null = null
+watch([search, () => filters.disease, () => filters.purok, showArchived], () => {
+  page.value = 1
+})
+watch(pageCount, count => {
+  if (page.value > count) page.value = count
+})
 watch(search, () => {
   window.clearTimeout(searchTimer)
   searchTimer = window.setTimeout(loadRecords, 250)
@@ -378,8 +402,19 @@ onBeforeUnmount(() => {
         </div>
       </div>
       <div v-if="loading" class="user-loading" role="status">Loading authorized NCD records…</div>
-      <div v-else-if="!filteredRecords.length" class="user-empty"><ClipboardList :size="28" /><strong>{{ activeFilterCount ? 'No records match these filters' : 'No NCD records found' }}</strong><span>{{ activeFilterCount ? 'Clear or adjust the selected filters to see more records.' : 'Records only appear for households you are authorized to access.' }}</span></div>
-      <div v-else class="table-wrap">
+      <div v-if="!loading" class="ncd-results-bar">
+        <span>Showing <b>{{ resultStart }}–{{ resultEnd }}</b> of <b>{{ filteredRecords.length.toLocaleString() }}</b> filtered results</span>
+        <label>Rows per page
+          <select v-model.number="pageSize" aria-label="NCD records rows per page" @change="changePageSize">
+            <option :value="10">10</option>
+            <option :value="25">25</option>
+            <option :value="50">50</option>
+            <option :value="100">100</option>
+          </select>
+        </label>
+      </div>
+      <div v-if="!loading && !filteredRecords.length" class="user-empty"><ClipboardList :size="28" /><strong>{{ activeFilterCount ? 'No records match these filters' : 'No NCD records found' }}</strong><span>{{ activeFilterCount ? 'Clear or adjust the selected filters to see more records.' : 'Records only appear for households you are authorized to access.' }}</span></div>
+      <div v-if="!loading && filteredRecords.length" class="table-wrap">
         <table class="ncd-table">
           <thead>
             <tr>
@@ -395,7 +430,7 @@ onBeforeUnmount(() => {
             </tr>
           </thead>
           <tbody>
-            <tr v-for="record in filteredRecords" :key="record.id">
+            <tr v-for="record in paginatedRecords" :key="record.id">
               <td><b>{{ record.household_reference }}</b></td>
               <td>{{ [record.first_name, record.last_name].filter(Boolean).join(' ') || record.household_head }}</td>
               <td>{{ record.disease_category }}</td>
@@ -443,6 +478,17 @@ onBeforeUnmount(() => {
           </tbody>
         </table>
       </div>
+      <nav v-if="!loading && filteredRecords.length" class="ncd-pagination" aria-label="NCD record pages">
+        <span>Page {{ page }} of {{ pageCount }}</span>
+        <div>
+          <button type="button" aria-label="Previous page" :disabled="page <= 1" @click="changePage(page - 1)">
+            <ChevronLeft :size="15" />Previous
+          </button>
+          <button type="button" aria-label="Next page" :disabled="page >= pageCount" @click="changePage(page + 1)">
+            Next<ChevronRight :size="15" />
+          </button>
+        </div>
+      </nav>
     </section>
 
     <NcdRecordEditor
@@ -536,6 +582,15 @@ onBeforeUnmount(() => {
 .ncd-filter-panel select{width:100%;min-height:38px;padding:0 10px;border:1px solid var(--border);border-radius:8px;background:#fff;color:#252525;font:inherit}
 .ncd-clear-filters{display:inline-flex;align-items:center;gap:5px;justify-self:start}
 .ncd-clear-filters:disabled{opacity:.5;cursor:not-allowed}
+.ncd-results-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;border-bottom:1px solid var(--border);color:#747d85;font-size:10px}
+.ncd-results-bar b{color:#3a4248}
+.ncd-results-bar label{display:flex;align-items:center;gap:7px;white-space:nowrap}
+.ncd-results-bar select{height:30px;padding:0 8px;border:1px solid #e4ddda;border-radius:7px;background:#fff;color:#45484d;font:inherit}
+.ncd-pagination{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 16px;border-top:1px solid var(--border);color:#737d85;font-size:10px}
+.ncd-pagination>div{display:flex;gap:7px}
+.ncd-pagination button{display:inline-flex;min-height:32px;align-items:center;justify-content:center;gap:6px;padding:0 9px;border:1px solid var(--border);border-radius:9px;background:#fff;color:#65313a;font:inherit;font-size:10px;font-weight:700;cursor:pointer}
+.ncd-pagination button:not(:disabled):hover{border-color:#c99591;background:#fff8f6}
+.ncd-pagination button:disabled{opacity:.45;cursor:not-allowed}
 .ncd-sort-button{display:inline-flex;align-items:center;gap:5px;padding:0;border:0;background:transparent;color:inherit;font:inherit;letter-spacing:inherit;text-transform:inherit;white-space:nowrap;cursor:pointer}
 .ncd-sort-button svg{flex:none;color:var(--gray)}
 .ncd-sort-button:hover{color:var(--red)}
@@ -600,5 +655,18 @@ onBeforeUnmount(() => {
 .review-history-list time{color:var(--gray);font-size:9px}
 .review-history-list p{font-size:10px;color:var(--gray)}
 .review-history-list blockquote{margin:8px 0 0;padding-left:10px;border-left:2px solid var(--orange);font-size:10px}
-@media(max-width:600px){.ncd-toolbar{display:grid}.ncd-toolbar-controls{flex-wrap:wrap}.ncd-toolbar-controls .search-box{width:100%;min-width:0;flex-basis:100%}.ncd-filter-panel{right:0}.ncd-delete-modal{padding:20px}.ncd-delete-actions{display:grid;grid-template-columns:1fr}.ncd-delete-actions button{width:100%}}
+:global(html.dark-mode .ncd-results-bar),:global(html.dark-mode .ncd-pagination){border-color:#354350;color:#a8b5c2}
+:global(html.dark-mode .ncd-results-bar b){color:#dce5ec}
+:global(html.dark-mode .ncd-results-bar select),:global(html.dark-mode .ncd-pagination button){border-color:#435363;background:#202e3a;color:#e3eaf0}
+@media(max-width:600px){
+  .ncd-toolbar{display:grid}
+  .ncd-toolbar-controls{flex-wrap:wrap}
+  .ncd-toolbar-controls .search-box{width:100%;min-width:0;flex-basis:100%}
+  .ncd-filter-panel{right:0}
+  .ncd-results-bar{align-items:flex-start;flex-direction:column;padding:11px 14px}
+  .ncd-pagination{padding:12px 14px}
+  .ncd-delete-modal{padding:20px}
+  .ncd-delete-actions{display:grid;grid-template-columns:1fr}
+  .ncd-delete-actions button{width:100%}
+}
 </style>
